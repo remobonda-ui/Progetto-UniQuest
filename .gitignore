@@ -1,0 +1,19 @@
+# Segreti
+.env
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.db
+
+# Node
+node_modules/
+dist/
+
+# Editor e sistema
+.vscode/
+.idea/
+.DS_Store
