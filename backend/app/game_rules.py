@@ -14,9 +14,9 @@ def final_minutes_per_hp(
     final_minutes_per_hp : int ,
 )-> int:
     if final_minutes_per_hp < MIN_MINUTES_PER_HP:
-        raise ValueError(f"Gli hp per minuto devono essere maggiori o uguali a {min_minutes_per_hp}.")
+        raise ValueError(f"I minuti per HP devono essere maggiori o uguali a {MIN_MINUTES_PER_HP}.")
     if final_minutes_per_hp > MAX_MINUTES_PER_HP:
-        raise ValueError(f"Gli hp per minuto devono essere minori o uguali a {max_minutes_per_hp}.")
+        raise ValueError(f"I minuti per HP devono essere minori o uguali a {MAX_MINUTES_PER_HP}.")
 
     return final_minutes_per_hp
 
