@@ -48,8 +48,8 @@ def calculate_monster_state(
         return max_hp, 0, "sconfitto"
 
     remaining_hp = max_hp - damage
-    if remaining_hp <= 0:
+    if remaining_hp <= 1:
         return max_hp, 1, "indebolito"
-    if damage >= 0:
-        return max_hp, remaining_hp, "vivo"
+    return max_hp, remaining_hp, "vivo"
+
     

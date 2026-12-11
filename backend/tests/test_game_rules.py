@@ -68,3 +68,10 @@ def test_monster_state_vivo():
     assert max_hp == 100
     assert rem_hp == 98
     assert state == "vivo"
+
+def test_monster_state_indebolito_a_1_hp():
+    max_hp, rem_hp, state = calculate_monster_state(
+        cfu=6, completed_minutes=59 * 60, is_passed=False, minutes_per_hp=60, hp_per_cfu=10
+    )
+    assert rem_hp == 1
+    assert state == "indebolito"    

@@ -1,15 +1,11 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-
-const status = ref('...')
-
-onMounted(async () => {
-  const res = await fetch('/api/health')
-  status.value = (await res.json()).status
-})
+import { useAuthStore } from '../stores/auth'
+const auth = useAuthStore()
 </script>
 
 <template>
-  <h1>UniQuest</h1>
-  <p>Backend: {{ status }}</p>
+  <div class="card">
+    <h1 class="text-2xl font-bold">Ciao, {{ auth.user.username }}!</h1>
+    <p class="mt-2 text-slate-600">Qui arriveranno i tuoi mostri (fase 3).</p>
+  </div>
 </template>

@@ -30,7 +30,7 @@ class UserOut(BaseModel):
     model_config = {"from_attributes": True}
 
     
-MonsterStatus = Literal["da_affrontare", "indebolito", "sconfitto"]
+MonsterStatus = Literal["vivo", "indebolito", "sconfitto"]
 
 
 class MonsterStateSchema(BaseModel):
