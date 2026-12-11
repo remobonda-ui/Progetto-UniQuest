@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, String, DateTime, func
+from sqlalchemy import CheckConstraint, ForeignKey, String, DateTime, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from datetime import datetime
@@ -19,11 +19,12 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
 
-    last_study_date: Mapped[datetime] = mapped_column(
+    last_study_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     minutes_per_hp: Mapped[int] = mapped_column(nullable=False, default=MINUTES_PER_HP)
     current_streak: Mapped[int] = mapped_column(nullable=False, default=0)
+    best_streak: Mapped[int] = mapped_column(nullable=False, default=0)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -47,10 +48,10 @@ class Exam(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     cfu: Mapped[int] = mapped_column(nullable=False)
     passed: Mapped[bool] = mapped_column(nullable=False, default=False)
-    grade: Mapped[int] = mapped_column(nullable=True)
+    grade: Mapped[int| None] = mapped_column(nullable=True)
     honors: Mapped[bool] = mapped_column(nullable=False, default=False)
     passed_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        DateTime(timezone=True), server_default=None, nullable=True
     )
 
     created_at: Mapped[datetime] = mapped_column(
@@ -67,7 +68,7 @@ class StudySession(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
-    exam_id: Mapped[int] = mapped_column(ForeignKey("exams.id"), nullable=False)
+    exam_id: Mapped[int] = mapped_column(ForeignKey("exams.id", ondelete="CASCADE"), nullable=False)
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -95,6 +96,9 @@ class UserBadge(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    __table_args__ = (
+        UniqueConstraint("user_id", "code", name="uq_user_badges_user_code"),
+    )
 
 class StoredExam(Base):
     __tablename__ = "stored_exams"

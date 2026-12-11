@@ -9,6 +9,7 @@ from app import models
 from app.database import Base, engine
 from app.config import CORS_ORIGINS
 from app.routers import auth
+from app.routers import exams
 
 MESSAGES = {
     "missing": "Campo obbligatorio",
@@ -17,7 +18,7 @@ MESSAGES = {
     "greater_than_equal": "Deve essere almeno {ge}",
     "less_than_equal": "Deve essere al massimo {le}",
     "int_parsing": "Deve essere un numero intero",
-    "bool_parsing": "Valore non valido",
+    "bool_parsing": "Valore non valido"
 }
 
 
@@ -37,6 +38,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(exams.router)
 
 @app.get("/api/health")
 def health():

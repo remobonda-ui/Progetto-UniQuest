@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict , EmailStr, Field, field_validator
-from datetime import date, datetime
+from datetime import datetime
 from typing import Literal
 from app.config import MAX_MINUTES_PER_HP, MIN_MINUTES_PER_HP
 from app.models import SessionStatus
@@ -53,7 +53,7 @@ class ExamUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     cfu: int | None = Field(default=None, ge=1, le=30)
     passed: bool | None = None
-    grade: float | None = None
+    grade: int | None = Field(default=None, ge=18, le=30)
     honors: bool | None = None
 
 
@@ -63,8 +63,8 @@ class ExamResponse(ExamBase):
     id: int
     user_id: int
     passed: bool
-    grade: float | None = None
-    honors: bool | None = None
+    grade: int | None = None
+    honors: bool = False
     monster_state: MonsterStateSchema
 
 
@@ -72,7 +72,6 @@ class StudySessionStart(BaseModel):
     exam_id: int = Field(..., gt=0)
 
 class StudySessionEnd(BaseModel):
-    exam_id: int = Field(..., gt=0)
     study_minutes: int = Field(..., ge=0, le=1440)
     break_minutes: int = Field(default=0, ge=0, le=1440)
 
@@ -108,5 +107,5 @@ class UserProfileResponse(BaseModel):
     minutes_per_hp: int
     current_streak: int
     best_streak: int
-    last_study_date: date | None = None
+    last_study_at: datetime | None = None
     unlocked_badges: list[str] = Field(default_factory=list)
