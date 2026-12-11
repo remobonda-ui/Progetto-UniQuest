@@ -1,7 +1,8 @@
 from pydantic import BaseModel, ConfigDict , EmailStr, Field, field_validator
 from datetime import date, datetime
 from typing import Literal
-from app.config import MIN_MINUTES_PER_HP
+from app.config import MAX_MINUTES_PER_HP, MIN_MINUTES_PER_HP
+from app.models import SessionStatus
 
 class RegisterIn(BaseModel):
     username: str = Field(min_length=1, max_length=50)
@@ -30,7 +31,7 @@ class UserOut(BaseModel):
     model_config = {"from_attributes": True}
 
     
-MonsterStatus = Literal["da_affrontare", "indebolito", "sconfitto"]
+MonsterStatus = Literal["vivo", "indebolito", "sconfitto"]
 
 
 class MonsterStateSchema(BaseModel):
@@ -40,7 +41,7 @@ class MonsterStateSchema(BaseModel):
 
 
 class ExamBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=120)
+    name: str = Field(..., min_length=1, max_length=100)
     cfu: int = Field(..., ge=1, le=30)
 
 
@@ -49,9 +50,11 @@ class ExamCreate(ExamBase):
 
 
 class ExamUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
     cfu: int | None = Field(default=None, ge=1, le=30)
-    is_passed: bool | None = None
+    passed: bool | None = None
+    grade: float | None = None
+    honors: bool | None = None
 
 
 class ExamResponse(ExamBase):
@@ -59,26 +62,31 @@ class ExamResponse(ExamBase):
 
     id: int
     user_id: int
-    is_passed: bool
+    passed: bool
+    grade: float | None = None
+    honors: bool | None = None
     monster_state: MonsterStateSchema
 
 
-class StudySessionCreate(BaseModel):
+class StudySessionStart(BaseModel):
     exam_id: int = Field(..., gt=0)
-    completed_minutes: int = Field(..., gt=0, le=1440)
-    session_date: date | None = None
+
+class StudySessionEnd(BaseModel):
+    exam_id: int = Field(..., gt=0)
+    study_minutes: int = Field(..., ge=0, le=1440)
+    break_minutes: int = Field(default=0, ge=0, le=1440)
 
 
 class StudySessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    user_id: int
     exam_id: int
-    completed_minutes: int
-    daggers_earned: int = Field(..., ge=0)
-    session_date: date
-    created_at: datetime
+    started_at: datetime
+    ended_at: datetime | None = None
+    study_minutes: int
+    break_minutes: int
+    status: SessionStatus
 
 
 class StudySessionLogResult(BaseModel):
@@ -90,7 +98,7 @@ class StudySessionLogResult(BaseModel):
 
 
 class UserSettingsUpdate(BaseModel):
-    minutes_per_hp: int = Field(..., ge=MIN_MINUTES_PER_HP, le=60)
+    minutes_per_hp: int = Field(..., ge=MIN_MINUTES_PER_HP, le=MAX_MINUTES_PER_HP)
 
 
 class UserProfileResponse(BaseModel):

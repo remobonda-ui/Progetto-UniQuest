@@ -1,13 +1,8 @@
-from datetime import time
-from typing import Iterable
 from app.config import (
     HP_PER_CFU,
     MAX_MINUTES_PER_HP,
     MINUTES_PER_HP,
-    MIN_MINUTES_PER_HP,
-    STREAK_SHORT_BADGE_DAYS,
-    STREAK_LONG_BADGE_DAYS,
-    TEN_HOURS_BADGE_MINUTES
+    MIN_MINUTES_PER_HP
 )
 
 
@@ -50,6 +45,5 @@ def calculate_monster_state(
     remaining_hp = max_hp - damage
     if remaining_hp <= 0:
         return max_hp, 1, "indebolito"
-    if damage >= 0:
-        return max_hp, remaining_hp, "vivo"
     
+    return max_hp, remaining_hp, "vivo"

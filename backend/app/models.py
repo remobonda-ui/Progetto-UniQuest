@@ -4,6 +4,7 @@ from app.database import Base
 from datetime import datetime
 import enum
 from sqlalchemy import Enum as SAEnum
+from app.config import MIN_MINUTES_PER_HP, MAX_MINUTES_PER_HP, MINUTES_PER_HP
 
 class SessionStatus(str, enum.Enum):
     ACTIVE = "attiva"
@@ -18,8 +19,18 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
 
+    last_study_date: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    minutes_per_hp: Mapped[int] = mapped_column(nullable=False, default=MINUTES_PER_HP)
+    current_streak: Mapped[int] = mapped_column(nullable=False, default=0)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("minutes_per_hp BETWEEN {} AND {}".format(MIN_MINUTES_PER_HP, MAX_MINUTES_PER_HP), name="ck_user_minutes_per_hp"),
     )
 
 class Exam(Base):

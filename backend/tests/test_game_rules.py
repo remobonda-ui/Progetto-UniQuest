@@ -8,11 +8,6 @@ from app.game_rules import (
     calculate_monster_state,
 )
 
-MIN_MINUTES_PER_HP = 5
-MAX_MINUTES_PER_HP = 60
-HP_PER_CFU = 10
-MINUTES_PER_HP = 30
-
 def test_calculate_max_hp_valid():
     assert calculate_max_hp(cfu=6, hp_per_cfu=10) == 60
 
