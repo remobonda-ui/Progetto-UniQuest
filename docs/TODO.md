@@ -9,12 +9,10 @@ Quando finisci un punto, metti una `x` tra le parentesi: `- [x]`.
 
 Funzionano come un timer Pomodoro: si avvia la sessione, il timer gira nel browser, poi si chiude.
 
-- [ ] `POST /api/sessions`: avvia una sessione (`StudySessionStart`) → `StudySessionResponse` con stato `attiva`.
+- [x] `POST /api/sessions`: avvia una sessione (`StudySessionStart`) → `StudySessionResponse` con stato `attiva`.
   Controllare che l'esame esista e sia dell'utente (altrimenti `404`).
   Decidere se si può avere più di una sessione attiva alla volta.
-- [ ] `POST /api/sessions/{id}/complete`: chiude la sessione (`StudySessionEnd`) → `StudySessionLogResult`.
-- [ ] `POST /api/sessions/{id}/interrupt`: come `complete`, ma con stato `interrotta`.
-  Decidere se i minuti di una sessione interrotta fanno danno al mostro
+- [x] `POST /api/sessions/{id}/complete`: chiude la sessione (`StudySessionEnd`) → `StudySessionLogResult`.
 - [ ] Rifiutare `study_minutes` più grandi del tempo passato da `started_at`.
 - [ ] Rifiutare la chiusura di una sessione già chiusa (`409`).
 - [ ] `GET /api/sessions?exam_id=...`: lista delle sessioni dell'utente (tutte, o di un esame).

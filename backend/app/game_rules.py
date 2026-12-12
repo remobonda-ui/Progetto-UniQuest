@@ -52,8 +52,8 @@ def calculate_monster_state(
     
     return max_hp, remaining_hp, "vivo"
 
-def update_streak(last_study_at: date | None, current_streak: int) -> int:
-    today = date.today()
+def update_streak(last_study_at: date | None, current_streak: int, today: date | None = None) -> int:
+    today = today or date.today()
     if last_study_at is None:
         return 1
     days_difference = (today - last_study_at).days

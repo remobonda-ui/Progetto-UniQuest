@@ -1,9 +1,3 @@
-"""Tests for the profile endpoints (GET /api/profile and PATCH /api/profile/settings).
-
-Run them with:
-    docker compose exec backend pytest tests/test_profile.py -v
-"""
-
 import pytest
 
 from app.models import Exam, SessionStatus, StudySession, User, UserBadge
