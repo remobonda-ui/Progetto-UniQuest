@@ -118,8 +118,6 @@ class BadgeResponse(BaseModel):
     earned_at:datetime
     model_config = ConfigDict(from_attributes=True)
 
-    from pydantic import BaseModel, ConfigDict
-
 
 class StoredExamResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
