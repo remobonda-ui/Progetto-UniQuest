@@ -1,7 +1,8 @@
 from pydantic import BaseModel, ConfigDict , EmailStr, Field, field_validator
-from datetime import date, datetime
+from datetime import datetime
 from typing import Literal
-from app.config import MIN_MINUTES_PER_HP
+from app.config import MAX_MINUTES_PER_HP, MIN_MINUTES_PER_HP
+from app.models import SessionStatus
 
 class RegisterIn(BaseModel):
     username: str = Field(min_length=1, max_length=50)
@@ -40,7 +41,7 @@ class MonsterStateSchema(BaseModel):
 
 
 class ExamBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=120)
+    name: str = Field(..., min_length=1, max_length=100)
     cfu: int = Field(..., ge=1, le=30)
 
 
@@ -49,9 +50,11 @@ class ExamCreate(ExamBase):
 
 
 class ExamUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
     cfu: int | None = Field(default=None, ge=1, le=30)
-    is_passed: bool | None = None
+    passed: bool | None = None
+    grade: int | None = Field(default=None, ge=18, le=30)
+    honors: bool | None = None
 
 
 class ExamResponse(ExamBase):
@@ -59,26 +62,34 @@ class ExamResponse(ExamBase):
 
     id: int
     user_id: int
-    is_passed: bool
+    passed: bool
+    grade: int | None = None
+    honors: bool = False
     monster_state: MonsterStateSchema
 
 
-class StudySessionCreate(BaseModel):
+class ExamUpdateResponse(ExamResponse):
+    newly_unlocked_badges: list[str] = Field(default_factory=list)
+
+
+class StudySessionStart(BaseModel):
     exam_id: int = Field(..., gt=0)
-    completed_minutes: int = Field(..., gt=0, le=1440)
-    session_date: date | None = None
+
+class StudySessionEnd(BaseModel):
+    study_minutes: int = Field(..., ge=0, le=1440)
+    break_minutes: int = Field(default=0, ge=0, le=1440)
 
 
 class StudySessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    user_id: int
     exam_id: int
-    completed_minutes: int
-    daggers_earned: int = Field(..., ge=0)
-    session_date: date
-    created_at: datetime
+    started_at: datetime
+    ended_at: datetime | None = None
+    study_minutes: int
+    break_minutes: int
+    status: SessionStatus
 
 
 class StudySessionLogResult(BaseModel):
@@ -90,7 +101,7 @@ class StudySessionLogResult(BaseModel):
 
 
 class UserSettingsUpdate(BaseModel):
-    minutes_per_hp: int = Field(..., ge=MIN_MINUTES_PER_HP, le=60)
+    minutes_per_hp: int = Field(..., ge=MIN_MINUTES_PER_HP, le=MAX_MINUTES_PER_HP)
 
 
 class UserProfileResponse(BaseModel):
@@ -100,5 +111,22 @@ class UserProfileResponse(BaseModel):
     minutes_per_hp: int
     current_streak: int
     best_streak: int
-    last_study_date: date | None = None
+    last_study_at: datetime | None = None
+    total_exams: int
+    passed_exams: int
     unlocked_badges: list[str] = Field(default_factory=list)
+
+class BadgeResponse(BaseModel):
+    code: str
+    name: str
+    description: str
+    unlocked: bool
+    earned_at: datetime | None = None
+
+
+class StoredExamResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    cfu: int

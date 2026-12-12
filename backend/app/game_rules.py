@@ -1,15 +1,15 @@
-from datetime import time
 from typing import Iterable
+
 from app.config import (
     HP_PER_CFU,
     MAX_MINUTES_PER_HP,
     MINUTES_PER_HP,
     MIN_MINUTES_PER_HP,
-    STREAK_SHORT_BADGE_DAYS,
     STREAK_LONG_BADGE_DAYS,
-    TEN_HOURS_BADGE_MINUTES
+    STREAK_SHORT_BADGE_DAYS,
+    TEN_HOURS_BADGE_MINUTES,
 )
-
+from datetime import date
 
 def calculate_max_hp(cfu: int , hp_per_cfu = HP_PER_CFU) -> int:
     if cfu <= 0 or cfu > 30:
@@ -50,6 +50,36 @@ def calculate_monster_state(
     remaining_hp = max_hp - damage
     if remaining_hp <= 1:
         return max_hp, 1, "indebolito"
+    
     return max_hp, remaining_hp, "vivo"
 
-    
+def update_streak(last_study_at: date | None, current_streak: int, today: date | None = None) -> int:
+    today = today or date.today()
+    if last_study_at is None:
+        return 1
+    days_difference = (today - last_study_at).days
+    if days_difference == 1:
+        return current_streak + 1
+    elif days_difference > 1:
+        return 1
+    else:
+        return current_streak
+
+def evaluate_streak_badges(current_streak: int, unlocked_badges: Iterable[str]) -> list[str]:
+    new_badges = []
+    if current_streak >= STREAK_SHORT_BADGE_DAYS and "streak_corta" not in unlocked_badges:
+        new_badges.append("streak_corta")
+    if current_streak >= STREAK_LONG_BADGE_DAYS and "streak_lunga" not in unlocked_badges:
+        new_badges.append("streak_lunga")
+    return new_badges
+
+def evaluate_passed_exam_badges(unlocked_badges: Iterable[str]) -> list[str]:
+    if "Primo_sangue" not in unlocked_badges:
+        return ["Primo_sangue"]
+    return []
+
+
+def evaluate_study_time_badges(total_study_minutes: int, unlocked_badges: Iterable[str]) -> list[str]:
+    if total_study_minutes >= TEN_HOURS_BADGE_MINUTES and "dieci_ore" not in unlocked_badges:
+        return ["dieci_ore"]
+    return []
