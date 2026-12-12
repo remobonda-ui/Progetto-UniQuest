@@ -1,10 +1,14 @@
+from typing import Iterable
+
 from app.config import (
     HP_PER_CFU,
     MAX_MINUTES_PER_HP,
     MINUTES_PER_HP,
-    MIN_MINUTES_PER_HP
+    MIN_MINUTES_PER_HP,
+    STREAK_LONG_BADGE_DAYS,
+    STREAK_SHORT_BADGE_DAYS
 )
-
+from datetime import date
 
 def calculate_max_hp(cfu: int , hp_per_cfu = HP_PER_CFU) -> int:
     if cfu <= 0 or cfu > 30:
@@ -47,3 +51,23 @@ def calculate_monster_state(
         return max_hp, 1, "indebolito"
     
     return max_hp, remaining_hp, "vivo"
+
+def update_streak(last_study_at: date | None, current_streak: int) -> int:
+    today = date.today()
+    if last_study_at is None:
+        return 1
+    days_difference = (today - last_study_at).days
+    if days_difference == 1:
+        return current_streak + 1
+    elif days_difference > 1:
+        return 1
+    else:
+        return current_streak
+
+def evaluate_streak_badges(current_streak: int, unlocked_badges: Iterable[str]) -> list[str]:
+    new_badges = []
+    if current_streak >= STREAK_SHORT_BADGE_DAYS and "streak_corta" not in unlocked_badges:
+        new_badges.append("streak_corta")
+    if current_streak >= STREAK_LONG_BADGE_DAYS and "streak_lunga" not in unlocked_badges:
+        new_badges.append("streak_lunga")
+    return new_badges

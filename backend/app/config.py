@@ -35,8 +35,17 @@ STREAK_LONG_BADGE_DAYS = _get_int_env("STREAK_LONG_BADGE_DAYS", 30)
 TEN_HOURS_BADGE_MINUTES = _get_int_env("TEN_HOURS_BADGE_MINUTES", 600)
 
 BADGES = {
-    "test_badge": {
-        "name": "Test Badge",
-        "description": "Test badge...",
+    "Primo_sangue": {
+        "name": "Primo sangue",
+        "description": "Hai sconfitto il tuo primo esame. Aura.",
+    },
+    "streak_corta": {
+        "name": "Streak 7 giorni",
+        "description": "Hai raggiunto una streak di 7 giorni.",
+    },
+    "streak_lunga": {
+        "name": "Streak 30 giorni",
+        "description": "Hai raggiunto una streak di 30 giorni.",
     }
 }
+

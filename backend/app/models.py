@@ -1,9 +1,9 @@
 from sqlalchemy import CheckConstraint, ForeignKey, String, DateTime, UniqueConstraint, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column , Session
 from app.database import Base
 from datetime import datetime
 import enum
-from sqlalchemy import Enum as SAEnum
+from sqlalchemy import Enum as SAEnum , func, select
 from app.config import MIN_MINUTES_PER_HP, MAX_MINUTES_PER_HP, MINUTES_PER_HP
 
 class SessionStatus(str, enum.Enum):
@@ -106,3 +106,15 @@ class StoredExam(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     cfu: Mapped[int] = mapped_column(nullable=False)
+
+
+
+DEFAULT_STORED_EXAMS: list[tuple[str, int]] = [
+    ("Analisi Matematica", 12),
+    ("Fisica Generale", 12),
+    ("Algoritmi e Strutture Dati", 6),
+    ("Basi di Dati", 6),
+    ("Sistemi Operativi", 12),
+    ("Ingegneria del Software", 12),
+]
+

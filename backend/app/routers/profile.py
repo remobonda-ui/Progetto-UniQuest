@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Exam, User, UserBadge
-from app.schemas import UserProfileResponse, UserSettingsUpdate
+from app.schemas import BadgeResponse, UserProfileResponse, UserSettingsUpdate
 from app.security import (
     get_current_user
 )
@@ -75,3 +75,15 @@ def update_user_settings(
         last_study_at=user.last_study_at,
         unlocked_badges=badges
     )
+
+
+@router.get("/badges", response_model=list[BadgeResponse])
+def get_user_badges(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    badges = db.execute(
+        select(UserBadge).where(UserBadge.user_id == user.id)
+    ).scalars().all()
+
+    return [BadgeResponse(id=badge.id, code=badge.code, earned_at=badge.earned_at) for badge in badges]
