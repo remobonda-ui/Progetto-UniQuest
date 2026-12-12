@@ -108,4 +108,6 @@ class UserProfileResponse(BaseModel):
     current_streak: int
     best_streak: int
     last_study_at: datetime | None = None
+    total_exams: int
+    passed_exams: int
     unlocked_badges: list[str] = Field(default_factory=list)

@@ -14,7 +14,7 @@ Funzionano come un timer Pomodoro: si avvia la sessione, il timer gira nel brows
   Decidere se si può avere più di una sessione attiva alla volta.
 - [ ] `POST /api/sessions/{id}/complete`: chiude la sessione (`StudySessionEnd`) → `StudySessionLogResult`.
 - [ ] `POST /api/sessions/{id}/interrupt`: come `complete`, ma con stato `interrotta`.
-  Decidere se i minuti di una sessione interrotta fanno danno al mostro 
+  Decidere se i minuti di una sessione interrotta fanno danno al mostro
 - [ ] Rifiutare `study_minutes` più grandi del tempo passato da `started_at`.
 - [ ] Rifiutare la chiusura di una sessione già chiusa (`409`).
 - [ ] `GET /api/sessions?exam_id=...`: lista delle sessioni dell'utente (tutte, o di un esame).
@@ -42,9 +42,9 @@ Funzionano come un timer Pomodoro: si avvia la sessione, il timer gira nel brows
 ## 4. Profilo e impostazioni
 Mancano altre cose da modificare nelle impostazioni del profilo
 
-- [ ] `GET /api/profile` → `UserProfileResponse` (con la lista dei badge sbloccati).
-- [ ] `PATCH /api/profile/settings` → cambia `minutes_per_hp` (`UserSettingsUpdate`).
-- [ ] Test.
+- [x] `GET /api/profile` → `UserProfileResponse` (con la lista dei badge sbloccati).
+- [x] `PATCH /api/profile/settings` → cambia `minutes_per_hp` (`UserSettingsUpdate`).
+- [x] Test.
 
 ## 5. Catalogo esami (`stored_exams`)
 
