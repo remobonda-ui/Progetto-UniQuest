@@ -13,10 +13,10 @@ Funzionano come un timer Pomodoro: si avvia la sessione, il timer gira nel brows
   Controllare che l'esame esista e sia dell'utente (altrimenti `404`).
   Decidere se si può avere più di una sessione attiva alla volta.
 - [x] `POST /api/sessions/{id}/complete`: chiude la sessione (`StudySessionEnd`) → `StudySessionLogResult`.
-- [ ] Rifiutare `study_minutes` più grandi del tempo passato da `started_at`.
-- [ ] Rifiutare la chiusura di una sessione già chiusa (`409`).
-- [ ] `GET /api/sessions?exam_id=...`: lista delle sessioni dell'utente (tutte, o di un esame).
-- [ ] Test in `tests/test_sessions.py`.
+- [x] Rifiutare `study_minutes` più grandi del tempo passato da `started_at`.
+- [x] Rifiutare la chiusura di una sessione già chiusa (`409`).
+- [x] `GET /api/sessions/{exam_id}`: lista delle sessioni dell'utente (tutte, o di un esame).
+- [x] Test in `tests/test_sessions.py`.
 
 ## 2. Streak (`game_rules.py`)
 
