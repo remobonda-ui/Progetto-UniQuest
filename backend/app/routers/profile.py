@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import BADGES
 from app.database import get_db
 from app.models import Exam, User, UserBadge
 from app.schemas import BadgeResponse, UserProfileResponse, UserSettingsUpdate
@@ -83,8 +84,18 @@ def get_user_badges(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    badges = db.execute(
-        select(UserBadge).where(UserBadge.user_id == user.id)
-    ).scalars().all()
+    earned = {
+        badge.code: badge.earned_at
+        for badge in db.scalars(select(UserBadge).where(UserBadge.user_id == user.id))
+    }
 
-    return [BadgeResponse(id=badge.id, code=badge.code, earned_at=badge.earned_at) for badge in badges]
+    return [
+        BadgeResponse(
+            code=code,
+            name=info["name"],
+            description=info["description"],
+            unlocked=code in earned,
+            earned_at=earned.get(code),
+        )
+        for code, info in BADGES.items()
+    ]

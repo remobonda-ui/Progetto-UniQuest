@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from sqlalchemy import select
 
-from app.models import StudySession, User, UserBadge
+from app.models import SessionStatus, StudySession, User, UserBadge
 
 PASSWORD = "password!"
 ROME = ZoneInfo("Europe/Rome")
@@ -307,3 +307,52 @@ def test_list_sessions_by_other_users_exam(client):
     switch_to_other_user(client)
 
     assert client.get(f"/api/sessions/{exam_id}").status_code == 404
+
+
+def add_completed_minutes(db, exam_id, minutes, status=SessionStatus.COMPLETED):
+    user = set_user(db)
+    db.add(StudySession(user_id=user.id, exam_id=exam_id, study_minutes=minutes, status=status, ended_at=datetime.now(timezone.utc)))
+    db.commit()
+
+
+def test_ten_hours_badge_is_unlocked(client, db):
+    register(client)
+    exam_id = create_exam(client)
+    add_completed_minutes(db, exam_id, 590)
+
+    r = study(client, db, exam_id, minutes=15)
+
+    assert r.json()["newly_unlocked_badges"] == ["dieci_ore"]
+
+
+def test_ten_hours_badge_counts_all_exams(client, db):
+    register(client)
+    analisi = create_exam(client, name="Analisi 1")
+    fisica = create_exam(client, name="Fisica")
+    add_completed_minutes(db, analisi, 590)
+
+    r = study(client, db, fisica, minutes=15)
+
+    assert r.json()["newly_unlocked_badges"] == ["dieci_ore"]
+
+
+def test_ten_hours_badge_ignores_interrupted_sessions(client, db):
+    register(client)
+    exam_id = create_exam(client)
+    add_completed_minutes(db, exam_id, 500)
+    add_completed_minutes(db, exam_id, 200, status=SessionStatus.INTERRUPTED)
+
+    r = study(client, db, exam_id, minutes=15)
+
+    assert r.json()["newly_unlocked_badges"] == []
+
+
+def test_ten_hours_badge_is_not_given_twice(client, db):
+    register(client)
+    exam_id = create_exam(client)
+    add_completed_minutes(db, exam_id, 700)
+    study(client, db, exam_id, minutes=15)
+
+    r = study(client, db, exam_id, minutes=15)
+
+    assert r.json()["newly_unlocked_badges"] == []

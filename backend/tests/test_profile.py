@@ -1,5 +1,6 @@
 import pytest
 
+from app.config import BADGES
 from app.models import Exam, SessionStatus, StudySession, User, UserBadge
 
 PASSWORD = "password!"
@@ -148,3 +149,42 @@ def test_settings_change_monster_damage(client, db):
     client.patch("/api/profile/settings", json={"minutes_per_hp": 30})
 
     assert client.get(f"/api/exams/{exam_id}").json()["monster_state"]["current_hp"] == 58
+
+
+def test_badges_require_login(client):
+    assert client.get("/api/profile/badges").status_code == 401
+
+
+def test_badges_lists_all_badges_locked(client):
+    register(client)
+
+    r = client.get("/api/profile/badges")
+
+    assert r.status_code == 200
+    assert [badge["code"] for badge in r.json()] == list(BADGES)
+    for badge in r.json():
+        assert badge["name"] == BADGES[badge["code"]]["name"]
+        assert badge["description"] == BADGES[badge["code"]]["description"]
+        assert badge["unlocked"] is False
+        assert badge["earned_at"] is None
+
+
+def test_badges_marks_unlocked_ones(client, db):
+    register(client)
+    give_badge(db, "Mario", "streak_corta")
+
+    badges = {badge["code"]: badge for badge in client.get("/api/profile/badges").json()}
+
+    assert badges["streak_corta"]["unlocked"] is True
+    assert badges["streak_corta"]["earned_at"] is not None
+    assert badges["streak_lunga"]["unlocked"] is False
+
+
+def test_badges_shows_only_own(client, db):
+    register(client)
+    give_badge(db, "Mario", "streak_corta")
+    switch_to_other_user(client)
+
+    badges = client.get("/api/profile/badges").json()
+
+    assert all(badge["unlocked"] is False for badge in badges)

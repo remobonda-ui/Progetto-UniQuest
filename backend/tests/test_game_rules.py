@@ -9,7 +9,9 @@ from app.game_rules import (
     calculate_dmg_from_minutes,
     final_minutes_per_hp,
     calculate_monster_state,
+    evaluate_passed_exam_badges,
     evaluate_streak_badges,
+    evaluate_study_time_badges,
     update_streak,
 )
 
@@ -155,3 +157,18 @@ def test_evaluate_streak_badges_skips_already_unlocked():
     )
 
     assert all_already_unlocked == []
+
+def test_evaluate_passed_exam_badges_first_time():
+    assert evaluate_passed_exam_badges(unlocked_badges=[]) == ["Primo_sangue"]
+
+
+def test_evaluate_passed_exam_badges_already_unlocked():
+    assert evaluate_passed_exam_badges(unlocked_badges=["Primo_sangue"]) == []
+
+
+def test_evaluate_study_time_badges():
+    minutes = config.TEN_HOURS_BADGE_MINUTES
+
+    assert evaluate_study_time_badges(minutes - 1, unlocked_badges=[]) == []
+    assert evaluate_study_time_badges(minutes, unlocked_badges=[]) == ["dieci_ore"]
+    assert evaluate_study_time_badges(minutes * 2, unlocked_badges=["dieci_ore"]) == []

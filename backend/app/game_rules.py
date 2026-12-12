@@ -6,7 +6,8 @@ from app.config import (
     MINUTES_PER_HP,
     MIN_MINUTES_PER_HP,
     STREAK_LONG_BADGE_DAYS,
-    STREAK_SHORT_BADGE_DAYS
+    STREAK_SHORT_BADGE_DAYS,
+    TEN_HOURS_BADGE_MINUTES,
 )
 from datetime import date
 
@@ -71,3 +72,14 @@ def evaluate_streak_badges(current_streak: int, unlocked_badges: Iterable[str]) 
     if current_streak >= STREAK_LONG_BADGE_DAYS and "streak_lunga" not in unlocked_badges:
         new_badges.append("streak_lunga")
     return new_badges
+
+def evaluate_passed_exam_badges(unlocked_badges: Iterable[str]) -> list[str]:
+    if "Primo_sangue" not in unlocked_badges:
+        return ["Primo_sangue"]
+    return []
+
+
+def evaluate_study_time_badges(total_study_minutes: int, unlocked_badges: Iterable[str]) -> list[str]:
+    if total_study_minutes >= TEN_HOURS_BADGE_MINUTES and "dieci_ore" not in unlocked_badges:
+        return ["dieci_ore"]
+    return []

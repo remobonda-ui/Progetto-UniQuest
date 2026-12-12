@@ -48,7 +48,7 @@ Mancano altre cose da modificare nelle impostazioni del profilo
 
 - [x] Riempire la tabella con una lista di esami (nome + CFU) all'avvio, se è vuota.
 - [x] `GET /api/stored-exams?search=...`: cerca un esame nel catalogo, così l'utente lo sceglie invece di scriverlo a mano.
-- [ ] Test.
+- [x] Test.
 
 ## 6. Statistiche
 

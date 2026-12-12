@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from app.config import SESSION_MINUTES_TOLERANCE, MIN_STUDY_MINUTES
 from app.database import get_db
-from app.game_rules import evaluate_streak_badges, update_streak
+from app.game_rules import evaluate_streak_badges, evaluate_study_time_badges, update_streak
 from app.models import Exam, StudySession, User, SessionStatus, UserBadge
 from app.routers.exams import to_exam_response
 from app.schemas import StudySessionStart, StudySessionResponse, StudySessionEnd, StudySessionLogResult
@@ -174,8 +174,16 @@ def end_session(
         user.best_streak = max(user.best_streak, user.current_streak)
         user.last_study_at = now
 
+        db.flush()
+        total_study_minutes = db.scalar(
+            select(func.coalesce(func.sum(StudySession.study_minutes), 0))
+            .where(StudySession.user_id == user.id, StudySession.status == SessionStatus.COMPLETED)
+        )
         unlocked_badges = set(db.scalars(select(UserBadge.code).where(UserBadge.user_id == user.id)))
-        new_badges = evaluate_streak_badges(user.current_streak, unlocked_badges)
+        new_badges = (
+            evaluate_streak_badges(user.current_streak, unlocked_badges)
+            + evaluate_study_time_badges(total_study_minutes, unlocked_badges)
+        )
         db.add_all([UserBadge(user_id=user.id, code=code) for code in new_badges])
 
     db.commit()

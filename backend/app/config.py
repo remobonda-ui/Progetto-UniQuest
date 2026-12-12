@@ -49,6 +49,10 @@ BADGES = {
     "streak_lunga": {
         "name": "Streak 30 giorni",
         "description": "Hai raggiunto una streak di 30 giorni.",
-    }
+    },
+    "dieci_ore": {
+        "name": "10 ore di studio",
+        "description": "Hai studiato in totale per 10 ore.",
+    },
 }
 
