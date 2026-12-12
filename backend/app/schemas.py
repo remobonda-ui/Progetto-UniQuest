@@ -111,3 +111,19 @@ class UserProfileResponse(BaseModel):
     total_exams: int
     passed_exams: int
     unlocked_badges: list[str] = Field(default_factory=list)
+
+class BadgeResponse(BaseModel):
+    id:int
+    code:str
+    earned_at:datetime
+    model_config = ConfigDict(from_attributes=True)
+
+    from pydantic import BaseModel, ConfigDict
+
+
+class StoredExamResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    cfu: int

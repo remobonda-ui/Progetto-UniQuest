@@ -22,22 +22,22 @@ Funzionano come un timer Pomodoro: si avvia la sessione, il timer gira nel brows
 
 ## 2. Streak (`game_rules.py`)
 
-- [ ] Funzione che aggiorna `current_streak`, `best_streak` e `last_study_at` quando si chiude una sessione:
+- [x] Funzione che aggiorna `current_streak`, `best_streak` e `last_study_at` quando si chiude una sessione:
   - stesso giorno dell'ultima sessione → la streak non cambia;
   - giorno dopo → `current_streak + 1`;
   - più di un giorno dopo → la streak riparte da 1;
   - se `current_streak` supera `best_streak`, aggiornare anche `best_streak`.
-- [ ] Test in `tests/test_game_rules.py`.
+- [x] Test in `tests/test_game_rules.py`.
 
 ## 3. Badge
 
-- [ ] Sostituire il `test_badge` in `config.py` con i badge veri:
+- [x*] Sostituire il `test_badge` in `config.py` con i badge veri:
   streak di 7 giorni (`STREAK_SHORT_BADGE_DAYS`), streak di 30 giorni (`STREAK_LONG_BADGE_DAYS`),
   10 ore di studio (`TEN_HOURS_BADGE_MINUTES`), e altri se servono.
-- [ ] Funzione che, dopo una sessione, controlla quali badge sono stati appena sbloccati e li salva in `user_badges`.
+- [x] Funzione che, dopo una sessione, controlla quali badge sono stati appena sbloccati e li salva in `user_badges`.
   Restituirli in `newly_unlocked_badges`.
-- [ ] `GET /api/badges`: tutti i badge, con quali sono sbloccati e quando.
-- [ ] Test.
+- [x] `GET /api/profile/badges`: tutti i badge, con quali sono sbloccati e quando.
+- [x] Test.
 
 ## 4. Profilo e impostazioni
 Mancano altre cose da modificare nelle impostazioni del profilo
@@ -48,7 +48,7 @@ Mancano altre cose da modificare nelle impostazioni del profilo
 
 ## 5. Catalogo esami (`stored_exams`)
 
-- [ ] Riempire la tabella con una lista di esami (nome + CFU) all'avvio, se è vuota.
+- [x] Riempire la tabella con una lista di esami (nome + CFU) all'avvio, se è vuota.
 - [ ] `GET /api/stored-exams?search=...`: cerca un esame nel catalogo, così l'utente lo sceglie invece di scriverlo a mano.
 - [ ] Test.
 

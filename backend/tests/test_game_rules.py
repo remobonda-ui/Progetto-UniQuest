@@ -63,3 +63,98 @@ def test_monster_state_vivo():
     assert max_hp == 100
     assert rem_hp == 98
     assert state == "vivo"
+
+    from datetime import date
+from unittest.mock import patch
+
+import pytest
+
+from app import config
+from app.game_rules import evaluate_streak_badges, update_streak
+
+
+def _patch_today(monkeypatch, fake_today: date):
+    class FakeDate(date):
+        @classmethod
+        def today(cls) -> date:
+            return fake_today
+
+    monkeypatch.setattr("app.game_rules.date", FakeDate)
+
+
+def test_update_streak_first_study_session(monkeypatch):
+    _patch_today(monkeypatch, date(2026, 12, 12))
+
+    result = update_streak(last_study_at=None, current_streak=0)
+
+    assert result == 1
+
+
+def test_update_streak_consecutive_day_increments(monkeypatch):
+    _patch_today(monkeypatch, date(2026, 12, 12))
+
+    result = update_streak(last_study_at=date(2026, 12, 11), current_streak=4)
+
+    assert result == 5
+
+
+def test_update_streak_same_day_keeps_current_streak(monkeypatch):
+    _patch_today(monkeypatch, date(2026, 12, 12))
+
+    result = update_streak(last_study_at=date(2026, 12, 12), current_streak=4)
+
+    assert result == 4
+
+
+def test_update_streak_gap_of_more_than_one_day_resets_to_one(monkeypatch):
+    _patch_today(monkeypatch, date(2026, 12, 12))
+
+    result = update_streak(last_study_at=date(2026, 12, 9), current_streak=10)
+
+    assert result == 1
+
+
+def test_evaluate_streak_badges_below_thresholds():
+    short_days = config.STREAK_SHORT_BADGE_DAYS
+
+    badges = evaluate_streak_badges(
+        current_streak=short_days - 1,
+        unlocked_badges=[],
+    )
+
+    assert badges == []
+
+
+def test_evaluate_streak_badges_unlocks_short_and_long_badges():
+    short_days = config.STREAK_SHORT_BADGE_DAYS
+    long_days = config.STREAK_LONG_BADGE_DAYS
+
+    short_badges = evaluate_streak_badges(
+        current_streak=short_days,
+        unlocked_badges=[],
+    )
+    assert short_badges == ["streak_corta"]
+
+    long_badges = evaluate_streak_badges(
+        current_streak=long_days,
+        unlocked_badges=[],
+    )
+    assert long_badges == ["streak_corta", "streak_lunga"]
+
+
+def test_evaluate_streak_badges_skips_already_unlocked():
+    long_days = config.STREAK_LONG_BADGE_DAYS
+
+    badges = evaluate_streak_badges(
+        current_streak=long_days,
+        unlocked_badges=["streak_corta"],
+    )
+
+    assert badges == ["streak_lunga"]
+
+    all_already_unlocked = evaluate_streak_badges(
+        current_streak=long_days,
+        unlocked_badges=["streak_corta", "streak_lunga"],
+    )
+
+    assert all_already_unlocked == []
