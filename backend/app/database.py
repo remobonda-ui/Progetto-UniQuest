@@ -1,6 +1,5 @@
-from requests import Session
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 
 from app.config import DATABASE_URL
 from backend.app.models import DEFAULT_STORED_EXAMS, StoredExam
