@@ -18,9 +18,9 @@ def create_exam(client, name="Analisi 1", cfu=6):
     return client.post("/api/exams", json={"name": name, "cfu": cfu})
 
 
-def add_study_minutes(db, exam_id, minutes):
+def add_study_minutes(db, exam_id, minutes, status=SessionStatus.COMPLETED):
     exam = db.get(Exam, exam_id)
-    db.add(StudySession(user_id=exam.user_id, exam_id=exam_id, study_minutes=minutes, status=SessionStatus.COMPLETED))
+    db.add(StudySession(user_id=exam.user_id, exam_id=exam_id, study_minutes=minutes, status=status))
     db.commit()
 
 
@@ -129,6 +129,32 @@ def test_get_exam_counts_study_minutes(client, db):
     r = client.get(f"/api/exams/{exam_id}")
 
     assert r.json()["monster_state"] == {"max_hp": 60, "current_hp": 58, "status": "vivo"}
+
+
+@pytest.mark.parametrize("status", [SessionStatus.INTERRUPTED, SessionStatus.ACTIVE])
+def test_only_completed_sessions_count(client, db, status):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+    add_study_minutes(db, exam_id, 120)
+    add_study_minutes(db, exam_id, 120, status=status)
+
+    single = client.get(f"/api/exams/{exam_id}").json()
+    listed = client.get("/api/exams").json()[0]
+    updated = client.patch(f"/api/exams/{exam_id}", json={"name": "Analisi 2"}).json()
+
+    for exam in (single, listed, updated):
+        assert exam["monster_state"]["current_hp"] == 58
+
+
+def test_exam_with_only_interrupted_sessions_is_listed(client, db):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+    add_study_minutes(db, exam_id, 120, status=SessionStatus.INTERRUPTED)
+
+    exams = client.get("/api/exams").json()
+
+    assert len(exams) == 1
+    assert exams[0]["monster_state"]["current_hp"] == 60
 
 
 def test_monster_is_weakened_but_not_dead(client, db):

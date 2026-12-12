@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -10,6 +10,7 @@ from app.security import (
 )
 
 router = APIRouter(prefix="/api/profile", tags=["Profile"])
+
 
 @router.get("", response_model=UserProfileResponse)
 def get_user_profile(

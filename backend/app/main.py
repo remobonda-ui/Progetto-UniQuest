@@ -11,6 +11,7 @@ from app.config import CORS_ORIGINS
 from app.routers import auth
 from app.routers import exams
 from app.routers import profile
+from app.routers import sessions
 
 MESSAGES = {
     "missing": "Campo obbligatorio",
@@ -41,6 +42,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(exams.router)
 app.include_router(profile.router)
+app.include_router(sessions.router)
 
 @app.get("/api/health")
 def health():

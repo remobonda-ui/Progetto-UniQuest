@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Exam, StudySession, User
+from app.models import Exam, SessionStatus, StudySession, User
 from app.schemas import ExamCreate, ExamResponse, ExamUpdate, MonsterStateSchema
 from app.security import (
     get_current_user
@@ -35,7 +35,10 @@ def list_exams(user: User = Depends(get_current_user), db: Session = Depends(get
 
     rows = db.execute(
         select(Exam, func.coalesce(func.sum(StudySession.study_minutes), 0))
-        .outerjoin(StudySession, StudySession.exam_id == Exam.id)
+        .outerjoin(
+            StudySession,
+            (StudySession.exam_id == Exam.id) & (StudySession.status == SessionStatus.COMPLETED),
+        )
         .where(Exam.user_id == user.id)
         .group_by(Exam.id)
         .order_by(Exam.id)
@@ -65,7 +68,7 @@ def get_exam(exam_id: int, user: User = Depends(get_current_user), db: Session =
 
     studied_minutes = db.scalar(
         select(func.coalesce(func.sum(StudySession.study_minutes), 0))
-        .where(StudySession.exam_id == exam.id)
+        .where(StudySession.exam_id == exam.id, StudySession.status == SessionStatus.COMPLETED)
     )
     if studied_minutes is None:
         studied_minutes = 0
@@ -112,7 +115,7 @@ def update_exam(exam_id: int, exam_data: ExamUpdate, user: User = Depends(get_cu
     
     studied_minutes = db.scalar(
         select(func.coalesce(func.sum(StudySession.study_minutes), 0))
-        .where(StudySession.exam_id == exam.id)
+        .where(StudySession.exam_id == exam.id, StudySession.status == SessionStatus.COMPLETED)
     )
     if studied_minutes is None:
         studied_minutes = 0
