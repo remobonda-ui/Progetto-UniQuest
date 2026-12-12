@@ -3,8 +3,8 @@ import { ref, computed } from 'vue'
 import * as authApi from '../api/auth'
 
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref(null)      // UserOut { id, username, email }
-  const checked = ref(false)  // true dopo il primo controllo di /me
+  const user = ref(null)
+  const checked = ref(false)
   const isLoggedIn = computed(() => user.value !== null)
 
   async function fetchMe() {
@@ -20,7 +20,6 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = await authApi.login(email, password)
   }
 
-  // Il backend imposta già il cookie alla registrazione
   async function register(username, email, password) {
     user.value = await authApi.register(username, email, password)
   }

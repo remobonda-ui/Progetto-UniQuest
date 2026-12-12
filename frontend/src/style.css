@@ -1,9 +1,23 @@
 @import "tailwindcss";
 
+@theme {
+  --font-titolo: "Jersey 10", "Courier New", monospace;
+  --font-testo: "VT323", "Courier New", monospace;
+
+  --color-notte: #3b1c3a;
+  --color-finestra: #1f1226;
+  --color-prugna: #5e2b56;
+  --color-carta: #fbe8c8;
+  --color-oro: #ffc857;
+  --color-corallo: #e8655f;
+  --color-menta: #3fd0b6;
+  --color-errore: #ff9d94;
+}
+
 @layer components {
-  .card  { @apply rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200; }
-  .label { @apply mb-1 block text-sm font-medium text-slate-700; }
-  .input { @apply w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500; }
-  .btn   { @apply rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-50; }
-  .error { @apply rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700; }
+  .card  { @apply border-4 border-carta bg-finestra p-6 ring-4 ring-finestra; }
+  .label { @apply mb-1 block text-carta; }
+  .input { @apply w-full border-4 border-carta bg-notte px-3 py-1.5 text-carta focus:border-menta focus:outline-none; }
+  .btn   { @apply cursor-pointer border-4 border-carta bg-corallo px-4 py-2 font-titolo text-3xl text-finestra hover:bg-carta focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-menta disabled:cursor-not-allowed disabled:bg-prugna disabled:text-carta; }
+  .error { @apply border-4 border-errore px-3 py-2 text-errore; }
 }

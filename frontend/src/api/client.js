@@ -2,17 +2,16 @@ export class ApiError extends Error {
   constructor(status, message, fieldErrors = {}) {
     super(message)
     this.status = status
-    this.fieldErrors = fieldErrors // per il 422: { password: "...", email: "..." }
+    this.fieldErrors = fieldErrors
   }
 }
 
-// Il backend risponde con { detail: "..." } e, per il 422, anche con { errors: { campo: messaggio } }
 export async function api(path, { method = 'GET', body } = {}) {
   let res
   try {
     res = await fetch(`/api${path}`, {
       method,
-      credentials: 'include', // invia il cookie access_token
+      credentials: 'include',
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     })

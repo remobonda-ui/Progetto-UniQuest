@@ -18,7 +18,6 @@ async function submit() {
     await auth.login(email.value, password.value)
     router.push('/')
   } catch (e) {
-    // RF-1.7: messaggio generico, senza dire quale dato è sbagliato
     error.value = e.status === 0 || e.status >= 500
       ? 'Server non raggiungibile, riprova più tardi.'
       : 'Email o password non corretti.'
@@ -29,8 +28,8 @@ async function submit() {
 </script>
 
 <template>
-  <div class="card mx-auto max-w-sm">
-    <h1 class="mb-6 text-2xl font-bold">Accedi</h1>
+  <div class="card mx-auto max-w-md">
+    <h1 class="mb-6 font-titolo text-4xl text-oro">Accedi</h1>
     <form class="space-y-4" @submit.prevent="submit">
       <div>
         <label class="label" for="email">Email</label>
@@ -43,9 +42,9 @@ async function submit() {
       <p v-if="error" class="error">{{ error }}</p>
       <button class="btn w-full" :disabled="loading">{{ loading ? 'Accesso…' : 'Accedi' }}</button>
     </form>
-    <p class="mt-4 text-center text-sm text-slate-600">
+    <p class="mt-4 text-center">
       Non hai un account?
-      <RouterLink to="/registrati" class="font-medium text-indigo-700 hover:underline">Registrati</RouterLink>
+      <RouterLink to="/registrati" class="text-menta hover:underline">Registrati</RouterLink>
     </p>
   </div>
 </template>

@@ -12,12 +12,12 @@ async function esci() {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-    <header v-if="auth.isLoggedIn" class="border-b border-slate-200 bg-white">
+  <div class="flex min-h-screen flex-col bg-notte font-testo text-2xl/7 text-carta">
+    <header v-if="auth.isLoggedIn" class="border-b-4 border-carta bg-finestra">
       <nav class="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-        <RouterLink to="/" class="text-lg font-bold text-indigo-700">UniQuest</RouterLink>
-        <span class="ml-auto text-sm text-slate-600">{{ auth.user.username }}</span>
-        <button class="text-sm text-slate-700 hover:underline" @click="esci">Esci</button>
+        <RouterLink to="/" class="font-titolo text-4xl text-oro">UniQuest</RouterLink>
+        <span class="ml-auto min-w-0 truncate">{{ auth.user.username }}</span>
+        <button class="cursor-pointer hover:text-menta hover:underline" @click="esci">Esci</button>
       </nav>
     </header>
 
@@ -25,9 +25,8 @@ async function esci() {
       <RouterView />
     </main>
 
-    <!-- RNF-7.3: informativa raggiungibile da ogni pagina -->
-    <footer class="py-4 text-center text-sm text-slate-600">
-      <RouterLink to="/privacy" class="hover:underline">Informativa privacy</RouterLink>
+    <footer class="py-4 text-center">
+      <RouterLink to="/privacy" class="hover:text-menta hover:underline">Informativa privacy</RouterLink>
     </footer>
   </div>
 </template>
