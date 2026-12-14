@@ -1,0 +1,31 @@
+<script setup>
+import { computed } from 'vue'
+import { hpPercent } from '../game/rules'
+import MonsterSprite from './MonsterSprite.vue'
+
+const props = defineProps({
+  exam: { type: Object, required: true },
+})
+
+const monster = computed(() => props.exam.monster_state)
+</script>
+
+<template>
+  <li class="card flex flex-col items-center gap-2 text-center">
+    <MonsterSprite
+      :sprite="exam.sprite ?? 'zombie'"
+      :palette="exam.palette"
+      :alt="`Mostro di ${exam.name}`"
+    />
+    <h2 class="mt-auto max-w-full font-titolo text-3xl break-words text-oro">{{ exam.name }}</h2>
+    <p>{{ exam.cfu }} CFU · {{ monster.status }}</p>
+    <div class="h-6 w-full border-4 border-carta bg-notte">
+      <div
+        class="h-full"
+        :class="monster.status === 'vivo' ? 'bg-menta' : 'bg-corallo'"
+        :style="{ width: `${hpPercent(monster)}%` }"
+      />
+    </div>
+    <p>{{ monster.current_hp }} / {{ monster.max_hp }} HP</p>
+  </li>
+</template>
