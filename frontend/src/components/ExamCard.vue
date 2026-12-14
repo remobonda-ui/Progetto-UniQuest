@@ -8,12 +8,22 @@ const props = defineProps({
 })
 
 const monster = computed(() => props.exam.monster_state)
+
+const sprites = [
+  'zombie',
+  'cthulhu',
+  'folletto-cappellone',
+  'mostro-paludi',
+  'scheletro-pirata',
+  'slime-occhi',
+  'tung-sahur',
+]
 </script>
 
 <template>
   <li class="card flex flex-col items-center gap-2 text-center">
     <MonsterSprite
-      :sprite="exam.sprite ?? 'zombie'"
+      :sprite="exam.sprite ?? sprites[exam.id % sprites.length]"
       :palette="exam.palette"
       :alt="`Mostro di ${exam.name}`"
     />
