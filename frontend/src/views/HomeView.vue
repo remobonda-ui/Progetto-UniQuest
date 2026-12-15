@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import * as examsApi from '../api/exams'
 import { GAME } from '../game/config'
@@ -72,7 +73,9 @@ async function submit() {
     <p v-else-if="loadError" class="error">{{ loadError }}</p>
     <p v-else-if="exams.length === 0">Nessun mostro: aggiungi il tuo primo esame.</p>
     <ul v-else class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <ExamCard v-for="exam in exams" :key="exam.id" :exam="exam" />
+            <ExamCard v-for="exam in exams" :key="exam.id" :exam="exam">
+        <RouterLink v-if="!exam.passed" :to="`/studio/${exam.id}`" class="btn mt-2">Studia</RouterLink>
+      </ExamCard>
     </ul>
   </div>
 </template>

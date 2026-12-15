@@ -37,5 +37,7 @@ const sprites = [
       />
     </div>
     <p>{{ monster.current_hp }} / {{ monster.max_hp }} HP</p>
+    <p v-if="exam.passed" class="text-oro">Voto: {{ exam.grade }}{{ exam.honors ? ' e lode' : '' }}</p>
+    <slot />
   </li>
 </template>

@@ -4,12 +4,14 @@ import HomeView from './views/HomeView.vue'
 import LoginView from './views/LoginView.vue'
 import RegisterView from './views/RegisterView.vue'
 import PrivacyView from './views/PrivacyView.vue'
+import StudyView from './views/StudyView.vue'
 
 const routes = [
   { path: '/', component: HomeView, meta: { auth: true } },
   { path: '/login', component: LoginView, meta: { guest: true } },
   { path: '/registrati', component: RegisterView, meta: { guest: true } },
   { path: '/privacy', component: PrivacyView },
+  { path: '/studio/:id', component: StudyView, meta: { auth: true } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
