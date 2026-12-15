@@ -5,6 +5,7 @@ import LoginView from './views/LoginView.vue'
 import RegisterView from './views/RegisterView.vue'
 import PrivacyView from './views/PrivacyView.vue'
 import StudyView from './views/StudyView.vue'
+import ProfileView from './views/ProfileView.vue'
 
 const routes = [
   { path: '/', component: HomeView, meta: { auth: true } },
@@ -12,6 +13,7 @@ const routes = [
   { path: '/registrati', component: RegisterView, meta: { guest: true } },
   { path: '/privacy', component: PrivacyView },
   { path: '/studio/:id', component: StudyView, meta: { auth: true } },
+  { path: '/profilo', component: ProfileView, meta: { auth: true } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

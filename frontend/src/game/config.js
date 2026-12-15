@@ -7,4 +7,5 @@ export const GAME = {
 
   STUDIO: { predefinito: 25, min: 15, max: 60, passo: 5 },
   PAUSA: { predefinito: 5, min: 5, max: 30, passo: 5 },
+  MINUTI_PER_HP: { min: 10, max: 60, passo: 5 },
 }

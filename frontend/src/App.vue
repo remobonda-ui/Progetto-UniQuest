@@ -16,7 +16,7 @@ async function esci() {
     <header v-if="auth.isLoggedIn" class="border-b-4 border-carta bg-finestra">
       <nav class="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
         <RouterLink to="/" class="font-titolo text-4xl text-oro">UniQuest</RouterLink>
-        <span class="ml-auto min-w-0 truncate">{{ auth.user.username }}</span>
+        <RouterLink to="/profilo" class="ml-auto min-w-0 truncate hover:text-menta hover:underline">{{ auth.user.username }}</RouterLink>
         <button class="cursor-pointer hover:text-menta hover:underline" @click="esci">Esci</button>
       </nav>
     </header>

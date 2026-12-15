@@ -168,12 +168,19 @@ watch(phase, (value) => {
           <h2 class="font-titolo text-4xl text-oro">Sessione interrotta</h2>
           <p>Servono almeno {{ GAME.STUDIO.min }} minuti di studio per colpire il mostro.</p>
         </template>
+        <p v-if="result.newly_unlocked_badges.length > 0">
+          Hai sbloccato un nuovo badge!
+          <RouterLink to="/profilo" class="text-menta underline">Guardalo nel profilo</RouterLink>
+        </p>
         <RouterLink to="/" class="btn inline-block">Torna ai mostri</RouterLink>
       </div>
 
       <div v-else-if="exam.passed" class="card space-y-3 text-center">
         <h2 class="font-titolo text-4xl text-oro">Mostro sconfitto!</h2>
-        <p v-if="newBadges > 0">Hai sbloccato un nuovo badge!</p>
+        <p v-if="newBadges > 0">
+          Hai sbloccato un nuovo badge!
+          <RouterLink to="/profilo" class="text-menta underline">Guardalo nel profilo</RouterLink>
+        </p>
         <button class="cursor-pointer text-menta underline" :disabled="busy" @click="undo">Ho sbagliato, annulla</button>
       </div>
 
