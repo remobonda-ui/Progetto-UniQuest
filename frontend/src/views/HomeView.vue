@@ -1,10 +1,12 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import * as examsApi from '../api/exams'
+import * as storedExamsApi from '../api/storedExams'
 import { GAME } from '../game/config'
 import ExamCard from '../components/ExamCard.vue'
+import ExamMenu from '../components/ExamMenu.vue'
 
 const auth = useAuthStore()
 
@@ -17,8 +19,23 @@ const cfu = ref(6)
 const error = ref('')
 const fieldErrors = ref({})
 const saving = ref(false)
+const catalog = ref([])
+
+const suggestions = computed(() => {
+  const taken = new Set(exams.value.map((exam) => exam.name.toLowerCase()))
+  return catalog.value.filter((stored) => !taken.has(stored.name.toLowerCase()))
+})
+
+watch(name, (value) => {
+  const match = catalog.value.find((stored) => stored.name.toLowerCase() === value.trim().toLowerCase())
+  if (match) cfu.value = match.cfu
+})
 
 onMounted(async () => {
+  storedExamsApi.list().then(
+    (list) => (catalog.value = list),
+    () => {},
+  )
   try {
     exams.value = await examsApi.list()
   } catch (e) {
@@ -42,6 +59,14 @@ async function submit() {
     saving.value = false
   }
 }
+
+function onUpdated(updated) {
+  exams.value = exams.value.map((exam) => (exam.id === updated.id ? updated : exam))
+}
+
+function onDeleted(id) {
+  exams.value = exams.value.filter((exam) => exam.id !== id)
+}
 </script>
 
 <template>
@@ -51,7 +76,10 @@ async function submit() {
     <form class="card flex flex-wrap items-end gap-4" @submit.prevent="submit">
       <div class="min-w-48 flex-1">
         <label class="label" for="name">Nuovo esame</label>
-        <input id="name" v-model="name" class="input" required maxlength="100" autocomplete="off" />
+        <input id="name" v-model="name" class="input" list="catalogo" required maxlength="100" autocomplete="off" />
+        <datalist id="catalogo">
+          <option v-for="stored in suggestions" :key="stored.id" :value="stored.name">{{ stored.cfu }} CFU</option>
+        </datalist>
       </div>
       <div class="w-28">
         <label class="label" for="cfu">CFU</label>
@@ -73,7 +101,10 @@ async function submit() {
     <p v-else-if="loadError" class="error">{{ loadError }}</p>
     <p v-else-if="exams.length === 0">Nessun mostro: aggiungi il tuo primo esame.</p>
     <ul v-else class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <ExamCard v-for="exam in exams" :key="exam.id" :exam="exam">
+      <ExamCard v-for="exam in exams" :key="exam.id" :exam="exam">
+        <template #menu>
+          <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
+        </template>
         <RouterLink v-if="!exam.passed" :to="`/studio/${exam.id}`" class="btn mt-2">Studia</RouterLink>
       </ExamCard>
     </ul>

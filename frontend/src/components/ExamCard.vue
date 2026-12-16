@@ -21,7 +21,10 @@ const sprites = [
 </script>
 
 <template>
-  <li class="card flex flex-col items-center gap-2 text-center">
+    <li class="card relative flex flex-col items-center gap-2 text-center">
+    <div v-if="$slots.menu" class="absolute top-1 right-1">
+      <slot name="menu" />
+    </div>
     <MonsterSprite
       :sprite="exam.sprite ?? sprites[exam.id % sprites.length]"
       :palette="exam.palette"
