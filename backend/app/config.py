@@ -43,16 +43,16 @@ BADGES = {
         "description": "Hai sconfitto il tuo primo esame. Aura.",
     },
     "streak_corta": {
-        "name": "Streak 7 giorni",
-        "description": "Hai raggiunto una streak di 7 giorni.",
+        "name": "Secchioncino",
+        "description": "Hai raggiunto una streak di 7 giorni. Sei un grande.",
     },
     "streak_lunga": {
-        "name": "Streak 30 giorni",
-        "description": "Hai raggiunto una streak di 30 giorni.",
+        "name": "Secchione",
+        "description": "Streak di 30?! Wow, sei un mostro.",
     },
     "dieci_ore": {
-        "name": "10 ore di studio",
-        "description": "Hai studiato in totale per 10 ore.",
+        "name": "Studio matto e disperato",
+        "description": "Hai studiato in totale per 10 ore. Crazy.",
     },
 }
 
