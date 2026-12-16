@@ -60,6 +60,14 @@ def create_exam(exam_data: ExamCreate, user: User = Depends(get_current_user), d
 
     return to_exam_response(exam, 0, user.minutes_per_hp)
 
+@router.get("/medie", response_model=GradeAverageResponse)
+def get_averages(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return get_user_grade_averages(db=db, user_id=current_user.id)
+
+
 @router.get("/{exam_id}", response_model=ExamResponse)
 def get_exam(exam_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.user_id == user.id))
@@ -83,6 +91,8 @@ def delete_exam(exam_id: int, user: User = Depends(get_current_user), db: Sessio
 
     db.delete(exam)
     db.commit()
+
+
 
 @router.patch("/{exam_id}", response_model=ExamUpdateResponse)
 def update_exam(exam_id: int, exam_data: ExamUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -151,11 +161,3 @@ def get_user_grade_averages(db: Session, user_id: int) -> dict:
     ]
 
     return calcola_medie(exam_dicts)
-
-
-@router.get("/medie", response_model=GradeAverageResponse)
-def get_averages(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    return get_user_grade_averages(db=db, user_id=current_user.id)
