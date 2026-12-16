@@ -23,13 +23,19 @@ const busy = ref(false)
 const error = ref('')
 const newBadges = ref(0)
 const planned = ref(true)
+const pausedMs = ref(0)
+const pausedAt = ref(null)
 let timer
 
 const storageKey = (id) => `uniquest-sessione-${id}`
 
-const elapsed = computed(() =>
-  session.value ? Math.max(0, (now.value - Date.parse(session.value.started_at)) / 1000) : 0,
-)
+const paused = computed(() => pausedAt.value !== null)
+
+const elapsed = computed(() => {
+  if (!session.value) return 0
+  const stoppedFor = pausedMs.value + (paused.value ? now.value - pausedAt.value : 0)
+  return Math.max(0, (now.value - Date.parse(session.value.started_at) - stoppedFor) / 1000)
+})
 
 const phase = computed(() => {
   if (elapsed.value < studyMinutes.value * 60) return 'studio'
@@ -60,8 +66,40 @@ function resume(active) {
   const saved = JSON.parse(localStorage.getItem(storageKey(active.id)) ?? 'null')
   studyMinutes.value = saved?.study ?? GAME.STUDIO.max
   breakMinutes.value = saved?.pause ?? GAME.PAUSA.max
+  pausedMs.value = saved?.pausedMs ?? 0
+  pausedAt.value = saved?.pausedAt ?? null
   planned.value = saved !== null
   session.value = active
+}
+
+function saveTimer() {
+  localStorage.setItem(
+    storageKey(session.value.id),
+    JSON.stringify({
+      study: studyMinutes.value,
+      pause: breakMinutes.value,
+      pausedMs: pausedMs.value,
+      pausedAt: pausedAt.value,
+    }),
+  )
+}
+
+function togglePause() {
+  now.value = Date.now()
+  if (paused.value) {
+    pausedMs.value += now.value - pausedAt.value
+    pausedAt.value = null
+  } else {
+    pausedAt.value = now.value
+  }
+  saveTimer()
+}
+
+function syncOtherTab(event) {
+  if (!session.value || event.key !== storageKey(session.value.id) || !event.newValue) return
+  const saved = JSON.parse(event.newValue)
+  pausedMs.value = saved.pausedMs ?? 0
+  pausedAt.value = saved.pausedAt ?? null
 }
 
 onMounted(async () => {
@@ -75,23 +113,26 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-  timer = setInterval(() => (now.value = Date.now()), 1000)
+    timer = setInterval(() => (now.value = Date.now()), 1000)
+  window.addEventListener('storage', syncOtherTab)
 })
 
-onUnmounted(() => clearInterval(timer))
+onUnmounted(() => {
+  clearInterval(timer)
+  window.removeEventListener('storage', syncOtherTab)
+})
 
 async function start() {
   error.value = ''
   busy.value = true
   try {
-    const started = await sessionsApi.start(examId)
-    localStorage.setItem(
-      storageKey(started.id),
-      JSON.stringify({ study: studyMinutes.value, pause: breakMinutes.value }),
-    )
+       const started = await sessionsApi.start(examId)
     now.value = Date.now()
+    pausedMs.value = 0
+    pausedAt.value = null
     planned.value = true
     session.value = started
+    saveTimer()
   } catch (e) {
     error.value = e.message
   } finally {
@@ -208,9 +249,27 @@ watch(phase, (value) => {
       </form>
 
       <div v-else class="card space-y-4 text-center">
-        <p class="font-titolo text-4xl text-oro">{{ !planned ? 'In corso da' : phase === 'pausa' ? 'Pausa' : 'Studio' }}</p>
-        <p class="font-titolo text-8xl tabular-nums" role="timer">{{ clock }}</p>
-        <button class="btn" :disabled="busy" @click="end">Termina sessione</button>
+        <p class="font-titolo text-4xl text-oro">
+          {{ !planned ? 'In corso da' : paused ? 'Timer fermo' : phase === 'pausa' ? 'Pausa' : 'Studio' }}
+        </p>
+        <p class="font-titolo text-8xl tabular-nums" :class="{ 'opacity-60': paused }" role="timer">{{ clock }}</p>
+        <div class="flex flex-wrap justify-center gap-4">
+                    <button
+            v-if="planned"
+            class="btn flex items-center justify-center"
+            :disabled="busy"
+            :aria-label="paused ? 'Riprendi' : 'Metti in pausa'"
+            :title="paused ? 'Riprendi' : 'Metti in pausa'"
+            @click="togglePause"
+          >
+            <svg viewBox="0 0 7 7" class="size-7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+              <path v-if="paused" d="M2 0h1v7H2zM3 1h1v5H3zM4 2h1v3H4zM5 3h1v1H5z" />
+              <path v-else d="M1 0h2v7H1zM4 0h2v7H4z" />
+            </svg>
+          </button>
+          <button class="btn" :disabled="busy" @click="end">Termina sessione</button>
+        </div>
+        <p v-if="paused">Il tempo in cui il timer è fermo non conta come studio.</p>
         <p v-if="tooShort">Prima di {{ GAME.STUDIO.min }} minuti la sessione non conta.</p>
         <p v-if="!planned">Hai avviato questa sessione da un altro browser: terminala quando hai finito.</p>
       </div>
