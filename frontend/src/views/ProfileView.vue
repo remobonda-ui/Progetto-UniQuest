@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import * as profileApi from '../api/profile'
+import * as examsApi from '../api/exams'
 import { GAME } from '../game/config'
 import { durationOptions, toISODate, visibleStreak } from '../game/rules'
 
@@ -12,6 +13,8 @@ const error = ref('')
 const saving = ref(false)
 const saved = ref(false)
 const saveError = ref('')
+const averages = ref(null)
+const averagesError = ref(false)
 
 const streak = computed(() =>
   visibleStreak({
@@ -23,7 +26,14 @@ const streak = computed(() =>
 const formatDate = (iso) =>
   new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
 
+const formatAverage = (value) =>
+  value === null ? '—' : value.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 onMounted(async () => {
+  examsApi.averages().then(
+    (loaded) => (averages.value = loaded),
+    () => (averagesError.value = true),
+  )
   try {
     const [loadedProfile, loadedBadges] = await Promise.all([profileApi.get(), profileApi.badges()])
     profile.value = loadedProfile
@@ -76,6 +86,32 @@ async function save() {
 
       <p v-if="profile.last_study_at">Ultimo studio: {{ formatDate(profile.last_study_at) }}</p>
       <p v-else>Non hai ancora completato una sessione di studio.</p>
+
+      <section class="space-y-4">
+        <h2 class="font-titolo text-3xl text-oro">Libretto</h2>
+        <p v-if="averagesError" class="error">Non riesco a caricare le medie.</p>
+        <template v-else-if="averages">
+          <ul class="grid grid-cols-2 gap-6 lg:grid-cols-4">
+            <li class="card text-center">
+              <p class="font-titolo text-5xl text-oro">{{ formatAverage(averages.weighted_average) }}</p>
+              <p>media ponderata</p>
+            </li>
+            <li class="card text-center">
+              <p class="font-titolo text-5xl text-oro">{{ formatAverage(averages.arithmetic_average) }}</p>
+              <p>media aritmetica</p>
+            </li>
+            <li class="card text-center">
+              <p class="font-titolo text-5xl text-oro">{{ averages.earned_cfu }}</p>
+              <p>CFU ottenuti</p>
+            </li>
+            <li class="card text-center">
+              <p class="font-titolo text-5xl text-oro">{{ averages.honors_count }}</p>
+              <p>{{ averages.honors_count === 1 ? 'lode' : 'lodi' }}</p>
+            </li>
+          </ul>
+          <p v-if="averages.passed_exams_count === 0">Supera il primo esame per vedere le tue medie.</p>
+        </template>
+      </section>
 
       <section class="space-y-4">
         <h2 class="font-titolo text-3xl text-oro">Badge</h2>
