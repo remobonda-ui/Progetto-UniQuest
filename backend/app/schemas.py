@@ -130,3 +130,10 @@ class StoredExamResponse(BaseModel):
     id: int
     name: str
     cfu: int
+
+class GradeAverageResponse(BaseModel):
+    arithmetic_average: float | None = None
+    weighted_average: float | None = None
+    passed_exams_count: int = 0
+    earned_cfu: int = 0
+    honors_count: int = 0

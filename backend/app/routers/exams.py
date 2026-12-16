@@ -4,11 +4,11 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Exam, SessionStatus, StudySession, User, UserBadge
-from app.schemas import ExamCreate, ExamResponse, ExamUpdate, ExamUpdateResponse, MonsterStateSchema
+from app.schemas import ExamCreate, ExamResponse, ExamUpdate, ExamUpdateResponse, GradeAverageResponse, MonsterStateSchema
 from app.security import (
     get_current_user
 )
-from app.game_rules import calculate_monster_state, evaluate_passed_exam_badges
+from app.game_rules import calcola_medie, calculate_monster_state, evaluate_passed_exam_badges
 
 router = APIRouter(prefix="/api/exams", tags=["Exams"])
 
@@ -135,3 +135,27 @@ def update_exam(exam_id: int, exam_data: ExamUpdate, user: User = Depends(get_cu
         **to_exam_response(exam, studied_minutes, user.minutes_per_hp).model_dump(),
         newly_unlocked_badges=new_badges,
     )
+
+def get_user_grade_averages(db: Session, user_id: int) -> dict:
+    stmt = select(Exam).where(Exam.user_id == user_id)
+    exams = db.scalars(stmt).all()
+
+    exam_dicts = [
+        {
+            "cfu": exam.cfu,
+            "grade": exam.grade,
+            "passed": exam.passed,
+            "honors": exam.honors,
+        }
+        for exam in exams
+    ]
+
+    return calcola_medie(exam_dicts)
+
+
+@router.get("/medie", response_model=GradeAverageResponse)
+def get_averages(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return get_user_grade_averages(db=db, user_id=current_user.id)

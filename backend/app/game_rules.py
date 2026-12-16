@@ -83,3 +83,32 @@ def evaluate_study_time_badges(total_study_minutes: int, unlocked_badges: Iterab
     if total_study_minutes >= TEN_HOURS_BADGE_MINUTES and "dieci_ore" not in unlocked_badges:
         return ["dieci_ore"]
     return []
+
+def calcola_medie(exams: list[dict]) -> dict:
+
+    valid_exams = [
+        exam for exam in exams
+        if exam.get("passed") and exam.get("grade") is not None and exam.get("cfu", 0) > 0
+    ]
+
+    if not valid_exams:
+        return {
+            "arithmetic_average": None,
+            "weighted_average": None,
+            "passed_exams_count": 0,
+            "earned_cfu": 0,
+            "honors_count": 0,
+        }
+
+    total_grades = sum(exam["grade"] for exam in valid_exams)
+    total_cfu = sum(exam["cfu"] for exam in valid_exams)
+    weighted_sum = sum(exam["grade"] * exam["cfu"] for exam in valid_exams)
+    honors_count = sum(1 for exam in valid_exams if exam.get("honors"))
+
+    return {
+        "arithmetic_average": round(total_grades / len(valid_exams), 2),
+        "weighted_average": round(weighted_sum / total_cfu, 2),
+        "passed_exams_count": len(valid_exams),
+        "earned_cfu": total_cfu,
+        "honors_count": honors_count,
+    }

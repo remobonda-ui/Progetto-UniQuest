@@ -1,7 +1,6 @@
 import pytest
-
+from app.game_rules import calcola_medie
 from sqlalchemy import select
-
 from app.models import Exam, SessionStatus, StudySession, UserBadge
 
 PASSWORD = "password!"
@@ -383,3 +382,39 @@ def test_editing_a_passed_exam_does_not_unlock_badges_again(client):
 
     assert r.status_code == 200
     assert r.json()["newly_unlocked_badges"] == []
+
+
+
+
+
+def test_calculate_grade_averages_when_no_passed_exams():
+    exams = [
+        {"cfu": 12, "grade": None, "passed": False, "honors": False},
+        {"cfu": 6, "grade": 28, "passed": False, "honors": False},
+    ]
+
+    result = calcola_medie(exams)
+
+    assert result == {
+        "arithmetic_average": None,
+        "weighted_average": None,
+        "passed_exams_count": 0,
+        "earned_cfu": 0,
+        "honors_count": 0,
+    }
+
+
+def test_calculate_grade_averages_with_passed_and_honors():
+    exams = [
+        {"cfu": 12, "grade": 24, "passed": True, "honors": False},
+        {"cfu": 6, "grade": 30, "passed": True, "honors": True},
+        {"cfu": 12, "grade": 27, "passed": False, "honors": False},
+    ]
+
+    result = calcola_medie(exams)
+
+    assert result["arithmetic_average"] == 27.0
+    assert result["weighted_average"] == 26.0
+    assert result["passed_exams_count"] == 2
+    assert result["earned_cfu"] == 18
+    assert result["honors_count"] == 1
