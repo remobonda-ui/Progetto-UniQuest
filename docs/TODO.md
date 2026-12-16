@@ -9,16 +9,14 @@ Quando finisci un punto, metti una `x` tra le parentesi: `- [x]`.
 
 Funzionano come un timer Pomodoro: si avvia la sessione, il timer gira nel browser, poi si chiude.
 
-- [ ] `POST /api/sessions`: avvia una sessione (`StudySessionStart`) → `StudySessionResponse` con stato `attiva`.
+- [x] `POST /api/sessions`: avvia una sessione (`StudySessionStart`) → `StudySessionResponse` con stato `attiva`.
   Controllare che l'esame esista e sia dell'utente (altrimenti `404`).
   Decidere se si può avere più di una sessione attiva alla volta.
-- [ ] `POST /api/sessions/{id}/complete`: chiude la sessione (`StudySessionEnd`) → `StudySessionLogResult`.
-- [ ] `POST /api/sessions/{id}/interrupt`: come `complete`, ma con stato `interrotta`.
-  Decidere se i minuti di una sessione interrotta fanno danno al mostro
-- [ ] Rifiutare `study_minutes` più grandi del tempo passato da `started_at`.
-- [ ] Rifiutare la chiusura di una sessione già chiusa (`409`).
-- [ ] `GET /api/sessions?exam_id=...`: lista delle sessioni dell'utente (tutte, o di un esame).
-- [ ] Test in `tests/test_sessions.py`.
+- [x] `POST /api/sessions/{id}/complete`: chiude la sessione (`StudySessionEnd`) → `StudySessionLogResult`.
+- [x] Rifiutare `study_minutes` più grandi del tempo passato da `started_at`.
+- [x] Rifiutare la chiusura di una sessione già chiusa (`409`).
+- [x] `GET /api/sessions/{exam_id}`: lista delle sessioni dell'utente (tutte, o di un esame).
+- [x] Test in `tests/test_sessions.py`.
 
 ## 2. Streak (`game_rules.py`)
 
@@ -49,8 +47,8 @@ Mancano altre cose da modificare nelle impostazioni del profilo
 ## 5. Catalogo esami (`stored_exams`)
 
 - [x] Riempire la tabella con una lista di esami (nome + CFU) all'avvio, se è vuota.
-- [ ] `GET /api/stored-exams?search=...`: cerca un esame nel catalogo, così l'utente lo sceglie invece di scriverlo a mano.
-- [ ] Test.
+- [x] `GET /api/stored-exams?search=...`: cerca un esame nel catalogo, così l'utente lo sceglie invece di scriverlo a mano.
+- [x] Test.
 
 ## 6. Statistiche
 

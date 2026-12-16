@@ -6,7 +6,8 @@ from app.config import (
     MINUTES_PER_HP,
     MIN_MINUTES_PER_HP,
     STREAK_LONG_BADGE_DAYS,
-    STREAK_SHORT_BADGE_DAYS
+    STREAK_SHORT_BADGE_DAYS,
+    TEN_HOURS_BADGE_MINUTES,
 )
 from datetime import date
 
@@ -52,8 +53,8 @@ def calculate_monster_state(
     
     return max_hp, remaining_hp, "vivo"
 
-def update_streak(last_study_at: date | None, current_streak: int) -> int:
-    today = date.today()
+def update_streak(last_study_at: date | None, current_streak: int, today: date | None = None) -> int:
+    today = today or date.today()
     if last_study_at is None:
         return 1
     days_difference = (today - last_study_at).days
@@ -71,3 +72,14 @@ def evaluate_streak_badges(current_streak: int, unlocked_badges: Iterable[str]) 
     if current_streak >= STREAK_LONG_BADGE_DAYS and "streak_lunga" not in unlocked_badges:
         new_badges.append("streak_lunga")
     return new_badges
+
+def evaluate_passed_exam_badges(unlocked_badges: Iterable[str]) -> list[str]:
+    if "Primo_sangue" not in unlocked_badges:
+        return ["Primo_sangue"]
+    return []
+
+
+def evaluate_study_time_badges(total_study_minutes: int, unlocked_badges: Iterable[str]) -> list[str]:
+    if total_study_minutes >= TEN_HOURS_BADGE_MINUTES and "dieci_ore" not in unlocked_badges:
+        return ["dieci_ore"]
+    return []

@@ -1,6 +1,8 @@
 import pytest
 
-from app.models import Exam, SessionStatus, StudySession
+from sqlalchemy import select
+
+from app.models import Exam, SessionStatus, StudySession, UserBadge
 
 PASSWORD = "password!"
 
@@ -18,9 +20,9 @@ def create_exam(client, name="Analisi 1", cfu=6):
     return client.post("/api/exams", json={"name": name, "cfu": cfu})
 
 
-def add_study_minutes(db, exam_id, minutes):
+def add_study_minutes(db, exam_id, minutes, status=SessionStatus.COMPLETED):
     exam = db.get(Exam, exam_id)
-    db.add(StudySession(user_id=exam.user_id, exam_id=exam_id, study_minutes=minutes, status=SessionStatus.COMPLETED))
+    db.add(StudySession(user_id=exam.user_id, exam_id=exam_id, study_minutes=minutes, status=status))
     db.commit()
 
 
@@ -129,6 +131,32 @@ def test_get_exam_counts_study_minutes(client, db):
     r = client.get(f"/api/exams/{exam_id}")
 
     assert r.json()["monster_state"] == {"max_hp": 60, "current_hp": 58, "status": "vivo"}
+
+
+@pytest.mark.parametrize("status", [SessionStatus.INTERRUPTED, SessionStatus.ACTIVE])
+def test_only_completed_sessions_count(client, db, status):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+    add_study_minutes(db, exam_id, 120)
+    add_study_minutes(db, exam_id, 120, status=status)
+
+    single = client.get(f"/api/exams/{exam_id}").json()
+    listed = client.get("/api/exams").json()[0]
+    updated = client.patch(f"/api/exams/{exam_id}", json={"name": "Analisi 2"}).json()
+
+    for exam in (single, listed, updated):
+        assert exam["monster_state"]["current_hp"] == 58
+
+
+def test_exam_with_only_interrupted_sessions_is_listed(client, db):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+    add_study_minutes(db, exam_id, 120, status=SessionStatus.INTERRUPTED)
+
+    exams = client.get("/api/exams").json()
+
+    assert len(exams) == 1
+    assert exams[0]["monster_state"]["current_hp"] == 60
 
 
 def test_monster_is_weakened_but_not_dead(client, db):
@@ -274,3 +302,84 @@ def test_delete_exam_of_other_user(client):
     switch_to_other_user(client)
 
     assert client.delete(f"/api/exams/{exam_id}").status_code == 404
+
+
+def test_mark_passed_again_keeps_existing_grade(client):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+    client.patch(f"/api/exams/{exam_id}", json={"passed": True, "grade": 28})
+
+    r = client.patch(f"/api/exams/{exam_id}", json={"passed": True})
+
+    assert r.status_code == 200
+    assert r.json()["grade"] == 28
+
+
+def test_honors_alone_on_grade_below_30_is_rejected(client):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+    client.patch(f"/api/exams/{exam_id}", json={"passed": True, "grade": 28})
+
+    r = client.patch(f"/api/exams/{exam_id}", json={"honors": True})
+
+    assert r.status_code == 400
+
+
+def test_lowering_grade_below_30_with_honors_is_rejected(client):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+    client.patch(f"/api/exams/{exam_id}", json={"passed": True, "grade": 30, "honors": True})
+
+    r = client.patch(f"/api/exams/{exam_id}", json={"grade": 28})
+
+    assert r.status_code == 400
+
+
+@pytest.mark.parametrize("data", [{"grade": 25}, {"grade": 30, "honors": True}])
+def test_grade_on_not_passed_exam_is_rejected(client, data):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+
+    r = client.patch(f"/api/exams/{exam_id}", json=data)
+
+    assert r.status_code == 400
+    assert client.get(f"/api/exams/{exam_id}").json()["grade"] is None
+
+
+def test_passed_at_is_set_and_cleared(client, db):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+
+    client.patch(f"/api/exams/{exam_id}", json={"passed": True, "grade": 28})
+    assert db.get(Exam, exam_id).passed_at is not None
+
+    client.patch(f"/api/exams/{exam_id}", json={"passed": False})
+    db.expire_all()
+    assert db.get(Exam, exam_id).passed_at is None
+
+
+def test_first_passed_exam_unlocks_badge(client, db):
+    register(client)
+    first = create_exam(client, name="Analisi 1").json()["id"]
+    second = create_exam(client, name="Fisica").json()["id"]
+
+    r = client.patch(f"/api/exams/{first}", json={"passed": True, "grade": 28})
+
+    assert r.json()["newly_unlocked_badges"] == ["Primo_sangue"]
+    codes = db.scalars(select(UserBadge.code)).all()
+    assert codes == ["Primo_sangue"]
+
+    r = client.patch(f"/api/exams/{second}", json={"passed": True, "grade": 25})
+
+    assert r.json()["newly_unlocked_badges"] == []
+
+
+def test_editing_a_passed_exam_does_not_unlock_badges_again(client):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+    client.patch(f"/api/exams/{exam_id}", json={"passed": True, "grade": 28})
+
+    r = client.patch(f"/api/exams/{exam_id}", json={"grade": 29})
+
+    assert r.status_code == 200
+    assert r.json()["newly_unlocked_badges"] == []

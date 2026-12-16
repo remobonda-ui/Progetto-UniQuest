@@ -68,6 +68,10 @@ class ExamResponse(ExamBase):
     monster_state: MonsterStateSchema
 
 
+class ExamUpdateResponse(ExamResponse):
+    newly_unlocked_badges: list[str] = Field(default_factory=list)
+
+
 class StudySessionStart(BaseModel):
     exam_id: int = Field(..., gt=0)
 
@@ -113,12 +117,11 @@ class UserProfileResponse(BaseModel):
     unlocked_badges: list[str] = Field(default_factory=list)
 
 class BadgeResponse(BaseModel):
-    id:int
-    code:str
-    earned_at:datetime
-    model_config = ConfigDict(from_attributes=True)
-
-    from pydantic import BaseModel, ConfigDict
+    code: str
+    name: str
+    description: str
+    unlocked: bool
+    earned_at: datetime | None = None
 
 
 class StoredExamResponse(BaseModel):

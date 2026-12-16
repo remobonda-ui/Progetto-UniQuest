@@ -1,9 +1,3 @@
-"""Tests for registration, login, logout and /me (cookie-based auth).
-
-Run them with:
-    docker compose exec backend pytest
-"""
-
 from sqlalchemy import select
 
 from app.models import User

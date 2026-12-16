@@ -1,9 +1,7 @@
-from requests import Session
 from sqlalchemy import create_engine, func, select
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 
 from app.config import DATABASE_URL
-from backend.app.models import DEFAULT_STORED_EXAMS, StoredExam
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
@@ -22,6 +20,8 @@ def get_db():
 
 
 def seed_stored_exams(db: Session) -> None:
+    from app.models import DEFAULT_STORED_EXAMS, StoredExam
+
     count = db.scalar(select(func.count()).select_from(StoredExam)) or 0
     if count > 0:
         return
@@ -30,13 +30,9 @@ def seed_stored_exams(db: Session) -> None:
     db.add_all(exams)
     db.commit()
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+def search_stored_exams(db: Session, search: str | None = None) -> list["StoredExam"]:
+    from app.models import StoredExam
 
-from app.models import StoredExam
-
-
-def search_stored_exams(db: Session, search: str | None = None) -> list[StoredExam]:
     stmt = select(StoredExam).order_by(StoredExam.name.asc())
 
     if search and search.strip():

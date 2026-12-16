@@ -1,11 +1,18 @@
+from datetime import date
+from unittest.mock import patch
+
 import pytest
 
-
+from app import config
 from app.game_rules import (
     calculate_max_hp,
     calculate_dmg_from_minutes,
     final_minutes_per_hp,
     calculate_monster_state,
+    evaluate_passed_exam_badges,
+    evaluate_streak_badges,
+    evaluate_study_time_badges,
+    update_streak,
 )
 
 def test_calculate_max_hp_valid():
@@ -63,14 +70,6 @@ def test_monster_state_vivo():
     assert max_hp == 100
     assert rem_hp == 98
     assert state == "vivo"
-
-    from datetime import date
-from unittest.mock import patch
-
-import pytest
-
-from app import config
-from app.game_rules import evaluate_streak_badges, update_streak
 
 
 def _patch_today(monkeypatch, fake_today: date):
@@ -158,3 +157,18 @@ def test_evaluate_streak_badges_skips_already_unlocked():
     )
 
     assert all_already_unlocked == []
+
+def test_evaluate_passed_exam_badges_first_time():
+    assert evaluate_passed_exam_badges(unlocked_badges=[]) == ["Primo_sangue"]
+
+
+def test_evaluate_passed_exam_badges_already_unlocked():
+    assert evaluate_passed_exam_badges(unlocked_badges=["Primo_sangue"]) == []
+
+
+def test_evaluate_study_time_badges():
+    minutes = config.TEN_HOURS_BADGE_MINUTES
+
+    assert evaluate_study_time_badges(minutes - 1, unlocked_badges=[]) == []
+    assert evaluate_study_time_badges(minutes, unlocked_badges=[]) == ["dieci_ore"]
+    assert evaluate_study_time_badges(minutes * 2, unlocked_badges=["dieci_ore"]) == []

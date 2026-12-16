@@ -3,12 +3,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Exam, StudySession, User
-from app.schemas import ExamCreate, ExamResponse, ExamUpdate, MonsterStateSchema
+from app.models import Exam, SessionStatus, StudySession, User, UserBadge
+from app.schemas import ExamCreate, ExamResponse, ExamUpdate, ExamUpdateResponse, MonsterStateSchema
 from app.security import (
     get_current_user
 )
-from app.game_rules import calculate_monster_state
+from app.game_rules import calculate_monster_state, evaluate_passed_exam_badges
 
 router = APIRouter(prefix="/api/exams", tags=["Exams"])
 
@@ -35,7 +35,10 @@ def list_exams(user: User = Depends(get_current_user), db: Session = Depends(get
 
     rows = db.execute(
         select(Exam, func.coalesce(func.sum(StudySession.study_minutes), 0))
-        .outerjoin(StudySession, StudySession.exam_id == Exam.id)
+        .outerjoin(
+            StudySession,
+            (StudySession.exam_id == Exam.id) & (StudySession.status == SessionStatus.COMPLETED),
+        )
         .where(Exam.user_id == user.id)
         .group_by(Exam.id)
         .order_by(Exam.id)
@@ -65,7 +68,7 @@ def get_exam(exam_id: int, user: User = Depends(get_current_user), db: Session =
 
     studied_minutes = db.scalar(
         select(func.coalesce(func.sum(StudySession.study_minutes), 0))
-        .where(StudySession.exam_id == exam.id)
+        .where(StudySession.exam_id == exam.id, StudySession.status == SessionStatus.COMPLETED)
     )
     if studied_minutes is None:
         studied_minutes = 0
@@ -81,11 +84,13 @@ def delete_exam(exam_id: int, user: User = Depends(get_current_user), db: Sessio
     db.delete(exam)
     db.commit()
 
-@router.patch("/{exam_id}", response_model=ExamResponse)
+@router.patch("/{exam_id}", response_model=ExamUpdateResponse)
 def update_exam(exam_id: int, exam_data: ExamUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.user_id == user.id))
     if not exam:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Esame non trovato")
+
+    was_passed = exam.passed
 
     if exam_data.name is not None:
         exam.name = exam_data.name
@@ -101,22 +106,32 @@ def update_exam(exam_id: int, exam_data: ExamUpdate, user: User = Depends(get_cu
     if exam_data.passed is False:
         exam.grade = None
         exam.honors = False
-    if exam_data.passed is True and exam_data.grade is None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Bisogna specificare un voto se l'esame è stato superato")
+        exam.passed_at = None
 
-    if exam_data.passed is True and exam_data.grade is not None and exam_data.grade != 30 and exam_data.honors is True:
+    if exam.passed and exam.grade is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Bisogna specificare un voto se l'esame è stato superato")
+    if not exam.passed and (exam.grade is not None or exam.honors):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Voto e lode si possono inserire solo per un esame superato")
+    if exam.honors and exam.grade != 30:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Non si può avere lode se il voto non è 30")
 
-    if exam_data.passed is True:
+    new_badges = []
+    if exam.passed and not was_passed:
         exam.passed_at = func.now()
-    
+        unlocked_badges = set(db.scalars(select(UserBadge.code).where(UserBadge.user_id == user.id)))
+        new_badges = evaluate_passed_exam_badges(unlocked_badges)
+        db.add_all([UserBadge(user_id=user.id, code=code) for code in new_badges])
+
     studied_minutes = db.scalar(
         select(func.coalesce(func.sum(StudySession.study_minutes), 0))
-        .where(StudySession.exam_id == exam.id)
+        .where(StudySession.exam_id == exam.id, StudySession.status == SessionStatus.COMPLETED)
     )
     if studied_minutes is None:
         studied_minutes = 0
 
     db.commit()
     db.refresh(exam)
-    return to_exam_response(exam, studied_minutes, user.minutes_per_hp)
+    return ExamUpdateResponse(
+        **to_exam_response(exam, studied_minutes, user.minutes_per_hp).model_dump(),
+        newly_unlocked_badges=new_badges,
+    )

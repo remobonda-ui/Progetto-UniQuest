@@ -34,6 +34,9 @@ STREAK_SHORT_BADGE_DAYS = _get_int_env("STREAK_SHORT_BADGE_DAYS", 7)
 STREAK_LONG_BADGE_DAYS = _get_int_env("STREAK_LONG_BADGE_DAYS", 30)
 TEN_HOURS_BADGE_MINUTES = _get_int_env("TEN_HOURS_BADGE_MINUTES", 600)
 
+MIN_STUDY_MINUTES = 15
+SESSION_MINUTES_TOLERANCE = 2
+
 BADGES = {
     "Primo_sangue": {
         "name": "Primo sangue",
@@ -46,6 +49,10 @@ BADGES = {
     "streak_lunga": {
         "name": "Streak 30 giorni",
         "description": "Hai raggiunto una streak di 30 giorni.",
-    }
+    },
+    "dieci_ore": {
+        "name": "10 ore di studio",
+        "description": "Hai studiato in totale per 10 ore.",
+    },
 }
 

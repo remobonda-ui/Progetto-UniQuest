@@ -5,9 +5,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from app import models
-from app.database import Base, engine , SessionLocal, seed_stored_exams
+from app.database import Base, engine, SessionLocal, seed_stored_exams
 from app.config import CORS_ORIGINS
-from app.routers import auth , exams , profile , stored_exams
+from app.routers import auth , exams , profile , stored_exams, sessions
 from contextlib import asynccontextmanager
 
 
@@ -23,8 +23,10 @@ MESSAGES = {
 
 
 @asynccontextmanager
-async def lifespan(app):
+async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        seed_stored_exams(db)
     yield
 
 app = FastAPI(title="UniQuest API", lifespan=lifespan)
@@ -41,6 +43,7 @@ app.include_router(auth.router)
 app.include_router(exams.router)
 app.include_router(profile.router)
 app.include_router(stored_exams.router)
+app.include_router(sessions.router)
 
 @app.get("/api/health")
 def health():
@@ -63,16 +66,3 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
         status_code=422,
         content={"detail": "Dati non validi", "errors": errors},
     )
-
-
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    with SessionLocal() as db:
-        seed_stored_exams(db)
-    yield
-
-
-app = FastAPI(title="UniQuest", lifespan=lifespan)
-
