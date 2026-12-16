@@ -1,14 +1,16 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import * as examsApi from '../api/exams'
 import * as sessionsApi from '../api/sessions'
 import { GAME } from '../game/config'
 import { durationOptions, formatMinutes } from '../game/rules'
 import ExamCard from '../components/ExamCard.vue'
 import PassExamForm from '../components/PassExamForm.vue'
+import ExamMenu from '../components/ExamMenu.vue'
 
 const route = useRoute()
+const router = useRouter()
 const examId = Number(route.params.id)
 
 const exam = ref(null)
@@ -113,7 +115,7 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-    timer = setInterval(() => (now.value = Date.now()), 1000)
+  timer = setInterval(() => (now.value = Date.now()), 1000)
   window.addEventListener('storage', syncOtherTab)
 })
 
@@ -126,7 +128,7 @@ async function start() {
   error.value = ''
   busy.value = true
   try {
-       const started = await sessionsApi.start(examId)
+    const started = await sessionsApi.start(examId)
     now.value = Date.now()
     pausedMs.value = 0
     pausedAt.value = null
@@ -167,6 +169,14 @@ function onPassed(updated) {
   result.value = null
 }
 
+function onUpdated(updated) {
+  exam.value = updated
+}
+
+function onDeleted() {
+  router.push('/')
+}
+
 async function undo() {
   error.value = ''
   busy.value = true
@@ -193,7 +203,11 @@ watch(phase, (value) => {
 
     <template v-else-if="exam">
       <ul class="grid grid-cols-1">
-        <ExamCard :exam="exam" />
+        <ExamCard :exam="exam">
+          <template v-if="!session" #menu>
+            <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
+          </template>
+        </ExamCard>
       </ul>
 
       <div v-if="result" class="card space-y-3 text-center">
@@ -254,7 +268,7 @@ watch(phase, (value) => {
         </p>
         <p class="font-titolo text-8xl tabular-nums" :class="{ 'opacity-60': paused }" role="timer">{{ clock }}</p>
         <div class="flex flex-wrap justify-center gap-4">
-                    <button
+          <button
             v-if="planned"
             class="btn flex items-center justify-center"
             :disabled="busy"
