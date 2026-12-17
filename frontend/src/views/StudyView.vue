@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, watchEffect, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import * as examsApi from '../api/exams'
 import * as sessionsApi from '../api/sessions'
 import { GAME } from '../game/config'
 import { durationOptions, formatMinutes } from '../game/rules'
+import { askNotifications, notify, playAlarm, unlockSound } from '../game/alarm'
 import ExamCard from '../components/ExamCard.vue'
 import PassExamForm from '../components/PassExamForm.vue'
 import ExamMenu from '../components/ExamMenu.vue'
@@ -28,6 +29,8 @@ const planned = ref(true)
 const pausedMs = ref(0)
 const pausedAt = ref(null)
 let timer
+let alarmsAfter = 0
+const originalTitle = document.title
 
 const storageKey = (id) => `uniquest-sessione-${id}`
 
@@ -55,6 +58,21 @@ const clock = computed(() => {
 
 const tooShort = computed(() => phase.value === 'studio' && elapsed.value < GAME.STUDIO.min * 60)
 
+const studyEnd = computed(() => studyMinutes.value * 60)
+const breakEnd = computed(() => (studyMinutes.value + breakMinutes.value) * 60)
+const minutesLeft = (end) => Math.max(1, Math.ceil((end - elapsed.value) / 60))
+
+const tabTitle = computed(() => {
+  if (!planned.value) return `Studi da ${Math.floor(elapsed.value / 60)} min`
+  if (paused.value) return 'Timer fermo'
+  if (phase.value === 'studio') return `${minutesLeft(studyEnd.value)} min di studio`
+  return `${minutesLeft(breakEnd.value)} min di pausa`
+})
+
+watchEffect(() => {
+  document.title = session.value ? `${tabTitle.value} · ${originalTitle}` : originalTitle
+})
+
 async function findActiveSession() {
   try {
     return await sessionsApi.active()
@@ -72,6 +90,7 @@ function resume(active) {
   pausedAt.value = saved?.pausedAt ?? null
   planned.value = saved !== null
   session.value = active
+  alarmsAfter = elapsed.value
 }
 
 function saveTimer() {
@@ -122,9 +141,12 @@ onMounted(async () => {
 onUnmounted(() => {
   clearInterval(timer)
   window.removeEventListener('storage', syncOtherTab)
+  document.title = originalTitle
 })
 
 async function start() {
+  unlockSound()
+  askNotifications()
   error.value = ''
   busy.value = true
   try {
@@ -134,6 +156,7 @@ async function start() {
     pausedAt.value = null
     planned.value = true
     session.value = started
+    alarmsAfter = 0
     saveTimer()
   } catch (e) {
     error.value = e.message
@@ -191,7 +214,19 @@ async function undo() {
 }
 
 watch(phase, (value) => {
-  if (value === 'fine' && session.value) end()
+  if (!session.value || value === 'studio') return
+  const justEnded = planned.value && (value === 'pausa' ? studyEnd.value : breakEnd.value) > alarmsAfter
+  if (value === 'pausa' && justEnded) {
+    playAlarm('pausa')
+    notify('Pausa!', `Hai studiato ${studyMinutes.value} minuti: riposati per ${breakMinutes.value}.`)
+  }
+  if (value === 'fine') {
+    if (justEnded) {
+      playAlarm('fine')
+      notify('Sessione finita!', 'Torna su UniQuest a vedere quanti HP ha perso il mostro.')
+    }
+    end()
+  }
 })
 </script>
 

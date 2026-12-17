@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import * as examsApi from '../api/exams'
 import * as storedExamsApi from '../api/storedExams'
+import * as sessionsApi from '../api/sessions'
 import { GAME } from '../game/config'
 import ExamCard from '../components/ExamCard.vue'
 import ExamMenu from '../components/ExamMenu.vue'
@@ -20,6 +21,9 @@ const error = ref('')
 const fieldErrors = ref({})
 const saving = ref(false)
 const catalog = ref([])
+const activeSession = ref(null)
+
+const activeExam = computed(() => exams.value.find((exam) => exam.id === activeSession.value?.exam_id))
 
 const suggestions = computed(() => {
   const taken = new Set(exams.value.map((exam) => exam.name.toLowerCase()))
@@ -34,6 +38,10 @@ watch(name, (value) => {
 onMounted(async () => {
   storedExamsApi.list().then(
     (list) => (catalog.value = list),
+    () => {},
+  )
+  sessionsApi.active().then(
+    (found) => (activeSession.value = found),
     () => {},
   )
   try {
@@ -73,6 +81,18 @@ function onDeleted(id) {
   <div class="space-y-8">
     <h1 class="font-titolo text-4xl text-oro">Ciao, {{ auth.user?.username }}!</h1>
 
+    <RouterLink
+      v-if="activeExam"
+      :to="`/studio/${activeExam.id}`"
+      class="card flex flex-wrap items-center gap-x-4 gap-y-2 hover:border-menta"
+    >
+      <span class="size-4 bg-menta motion-safe:animate-pulse" aria-hidden="true" />
+      <span class="min-w-0 flex-1 basis-56 break-words">
+        Stai combattendo contro <span class="text-oro">{{ activeExam.name }}</span>
+      </span>
+      <span class="text-menta">Torna al timer →</span>
+    </RouterLink>
+
     <form class="card flex flex-wrap items-end gap-4" @submit.prevent="submit">
       <div class="min-w-48 flex-1">
         <label class="label" for="name">Nuovo esame</label>
@@ -105,7 +125,9 @@ function onDeleted(id) {
         <template #menu>
           <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
         </template>
-        <RouterLink v-if="!exam.passed" :to="`/studio/${exam.id}`" class="btn mt-2">Studia</RouterLink>
+        <RouterLink v-if="!exam.passed" :to="`/studio/${exam.id}`" class="btn mt-2">
+          {{ exam.id === activeExam?.id ? 'Riprendi' : 'Studia' }}
+        </RouterLink>
       </ExamCard>
     </ul>
   </div>
