@@ -50,6 +50,12 @@ const sprites = [
   'zombie_mezzanotte',
   'zombie_radioattivo',
 ]
+
+function randomSprite(id) {
+  let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return sprites[((h ^ (h >>> 16)) >>> 0) % sprites.length]
+}
 </script>
 
 <template>
@@ -57,12 +63,15 @@ const sprites = [
     <div v-if="$slots.menu" class="absolute top-1 right-1">
       <slot name="menu" />
     </div>
-    <MonsterSprite
-      :sprite="exam.sprite ?? sprites[exam.id % sprites.length]"
-      :palette="exam.palette"
-      :alt="`Mostro di ${exam.name}`"
-    />
-    <h2 class="mt-auto max-w-full font-titolo text-3xl break-words text-oro">{{ exam.name }}</h2>
+    <div class="flex flex-1 flex-col items-center justify-end">
+      <MonsterSprite
+        :sprite="exam.sprite ?? randomSprite(exam.id)"
+        :palette="exam.palette"
+        :alt="`Mostro di ${exam.name}`"
+      />
+      <div class="-mt-1 h-2 w-3/4 rounded-[50%] bg-black/40" />
+    </div>
+    <h2 class="max-w-full font-titolo text-3xl break-words text-oro">{{ exam.name }}</h2>
     <p>{{ exam.cfu }} CFU · {{ monster.status }}</p>
     <div class="h-6 w-full border-4 border-carta bg-notte">
       <div
