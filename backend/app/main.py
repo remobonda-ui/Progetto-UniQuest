@@ -7,8 +7,9 @@ from fastapi.responses import JSONResponse
 from app import models
 from app.database import Base, engine, SessionLocal, seed_stored_exams
 from app.config import CORS_ORIGINS
-from app.routers import auth , exams , profile , stored_exams, sessions
+from app.routers import auth , exams , profile , stored_exams, sessions , stats
 from contextlib import asynccontextmanager
+
 
 
 MESSAGES = {
@@ -44,7 +45,7 @@ app.include_router(exams.router)
 app.include_router(profile.router)
 app.include_router(stored_exams.router)
 app.include_router(sessions.router)
-
+app.include_router(stats.router)
 @app.get("/api/health")
 def health():
     return {"status": "ok"}

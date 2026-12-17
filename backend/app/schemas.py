@@ -137,3 +137,19 @@ class GradeAverageResponse(BaseModel):
     passed_exams_count: int = 0
     earned_cfu: int = 0
     honors_count: int = 0
+from pydantic import BaseModel, ConfigDict
+
+
+class ExamStudyMinutes(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    exam_id: int
+    name: str
+    minutes: int
+
+
+class StatsResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    total_minutes: int
+    per_exam: list[ExamStudyMinutes]
