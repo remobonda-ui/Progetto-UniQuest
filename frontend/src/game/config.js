@@ -1,5 +1,4 @@
 export const GAME = {
-  HP_PER_CFU: 10,
   MINUTES_PER_HP: 60,
 
   CFU: { min: 1, max: 30 },

@@ -5,7 +5,9 @@ import { useAuthStore } from '../stores/auth'
 import * as examsApi from '../api/exams'
 import * as storedExamsApi from '../api/storedExams'
 import * as sessionsApi from '../api/sessions'
+import * as profileApi from '../api/profile'
 import { GAME } from '../game/config'
+import { toISODate, visibleStreak } from '../game/rules'
 import ExamCard from '../components/ExamCard.vue'
 import ExamMenu from '../components/ExamMenu.vue'
 
@@ -22,10 +24,20 @@ const fieldErrors = ref({})
 const saving = ref(false)
 const catalog = ref([])
 const activeSession = ref(null)
+const profile = ref(null)
+
+const streak = computed(() => {
+  if (!profile.value) return null
+  return visibleStreak({
+    current_streak: profile.value.current_streak,
+    last_study_date: profile.value.last_study_at ? toISODate(new Date(profile.value.last_study_at)) : null,
+  })
+})
 
 const activeExam = computed(() => exams.value.find((exam) => exam.id === activeSession.value?.exam_id))
 
-const sortedExams = computed(() => [...exams.value].sort((a, b) => a.passed - b.passed))
+const toFace = computed(() => exams.value.filter((exam) => !exam.passed))
+const defeated = computed(() => exams.value.filter((exam) => exam.passed))
 
 const suggestions = computed(() => {
   const taken = new Set(exams.value.map((exam) => exam.name.toLowerCase()))
@@ -40,6 +52,10 @@ watch(name, (value) => {
 onMounted(async () => {
   storedExamsApi.list().then(
     (list) => (catalog.value = list),
+    () => {},
+  )
+  profileApi.get().then(
+    (loaded) => (profile.value = loaded),
     () => {},
   )
   sessionsApi.active().then(
@@ -81,7 +97,13 @@ function onDeleted(id) {
 
 <template>
   <div class="space-y-8">
-    <h1 class="font-titolo text-4xl text-oro">Ciao, {{ auth.user?.username }}!</h1>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+      <h1 class="min-w-0 font-titolo text-4xl break-words text-oro">Ciao, {{ auth.user?.username }}!</h1>
+      <RouterLink v-if="streak !== null" to="/profilo" class="hover:text-menta hover:underline">
+        <span class="font-titolo text-4xl text-oro">{{ streak }}</span>
+        {{ streak === 1 ? 'giorno' : 'giorni' }} di streak
+      </RouterLink>
+    </div>
 
     <RouterLink
       v-if="activeExam"
@@ -122,15 +144,32 @@ function onDeleted(id) {
     <p v-if="loading">Caricamento…</p>
     <p v-else-if="loadError" class="error">{{ loadError }}</p>
     <p v-else-if="exams.length === 0">Nessun mostro: aggiungi il tuo primo esame.</p>
-    <ul v-else class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <ExamCard v-for="exam in sortedExams" :key="exam.id" :exam="exam">
-        <template #menu>
-          <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
-        </template>
-        <RouterLink v-if="!exam.passed" :to="`/studio/${exam.id}`" class="btn mt-2">
-          {{ exam.id === activeExam?.id ? 'Riprendi' : 'Studia' }}
-        </RouterLink>
-      </ExamCard>
-    </ul>
+    <template v-else>
+      <section class="space-y-4">
+        <h2 class="font-titolo text-3xl text-oro">Mostri da affrontare</h2>
+        <p v-if="toFace.length === 0">Hai sconfitto tutti i mostri: aggiungi un nuovo esame.</p>
+        <ul v-else class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ExamCard v-for="exam in toFace" :key="exam.id" :exam="exam">
+            <template #menu>
+              <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
+            </template>
+            <RouterLink :to="`/studio/${exam.id}`" class="btn mt-2">
+              {{ exam.id === activeExam?.id ? 'Riprendi' : 'Studia' }}
+            </RouterLink>
+          </ExamCard>
+        </ul>
+      </section>
+
+      <section v-if="defeated.length > 0" class="space-y-4">
+        <h2 class="font-titolo text-3xl text-oro">Mostri sconfitti</h2>
+        <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ExamCard v-for="exam in defeated" :key="exam.id" :exam="exam">
+            <template #menu>
+              <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
+            </template>
+          </ExamCard>
+        </ul>
+      </section>
+    </template>
   </div>
 </template>
