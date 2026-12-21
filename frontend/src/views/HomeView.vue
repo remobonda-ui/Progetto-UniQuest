@@ -25,6 +25,8 @@ const activeSession = ref(null)
 
 const activeExam = computed(() => exams.value.find((exam) => exam.id === activeSession.value?.exam_id))
 
+const sortedExams = computed(() => [...exams.value].sort((a, b) => a.passed - b.passed))
+
 const suggestions = computed(() => {
   const taken = new Set(exams.value.map((exam) => exam.name.toLowerCase()))
   return catalog.value.filter((stored) => !taken.has(stored.name.toLowerCase()))
@@ -121,7 +123,7 @@ function onDeleted(id) {
     <p v-else-if="loadError" class="error">{{ loadError }}</p>
     <p v-else-if="exams.length === 0">Nessun mostro: aggiungi il tuo primo esame.</p>
     <ul v-else class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <ExamCard v-for="exam in exams" :key="exam.id" :exam="exam">
+      <ExamCard v-for="exam in sortedExams" :key="exam.id" :exam="exam">
         <template #menu>
           <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
         </template>

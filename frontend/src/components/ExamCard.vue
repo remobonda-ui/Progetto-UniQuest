@@ -56,6 +56,11 @@ function randomSprite(id) {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
   return sprites[((h ^ (h >>> 16)) >>> 0) % sprites.length]
 }
+
+const sprite = computed(() => {
+  const name = props.exam.sprite ?? randomSprite(props.exam.id)
+  return monster.value.status === 'sconfitto' ? `sconfitti/${name}` : name
+})
 </script>
 
 <template>
@@ -65,7 +70,7 @@ function randomSprite(id) {
     </div>
     <div class="flex flex-1 flex-col items-center justify-end">
       <MonsterSprite
-        :sprite="exam.sprite ?? randomSprite(exam.id)"
+        :sprite="sprite"
         :palette="exam.palette"
         :alt="`Mostro di ${exam.name}`"
       />
