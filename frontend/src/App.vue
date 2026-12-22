@@ -1,9 +1,29 @@
 <script setup>
-import { RouterView, RouterLink, useRouter } from 'vue-router'
+import { computed, watch } from 'vue'
+import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
+import { useSessionStore } from './stores/session'
 
 const auth = useAuthStore()
+const sessionStore = useSessionStore()
+const route = useRoute()
 const router = useRouter()
+
+const showSessionBar = computed(() =>
+  auth.isLoggedIn && sessionStore.active && route.path !== `/studio/${sessionStore.active.exam_id}`,
+)
+
+watch(
+  () => auth.isLoggedIn,
+  (loggedIn) => {
+    if (loggedIn) {
+      sessionStore.fetch().catch(() => {})
+    } else {
+      sessionStore.clear()
+    }
+  },
+  { immediate: true },
+)
 
 async function esci() {
   await auth.logout()
@@ -16,7 +36,7 @@ async function esci() {
     <header v-if="auth.isLoggedIn" class="border-b-4 border-carta bg-finestra">
       <nav class="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
         <RouterLink to="/" class="font-titolo text-4xl text-oro">UniQuest</RouterLink>
-               <RouterLink to="/statistiche" class="ml-auto flex items-center gap-2 hover:text-menta hover:underline">
+        <RouterLink to="/statistiche" class="ml-auto flex items-center gap-2 hover:text-menta hover:underline">
           <svg viewBox="0 0 8 8" class="size-5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
             <path d="M0 5h2v3H0zM3 2h2v6H3zM6 0h2v8H6z" />
           </svg>
@@ -26,6 +46,25 @@ async function esci() {
         <button class="cursor-pointer hover:text-menta hover:underline" @click="esci">Esci</button>
       </nav>
     </header>
+
+    <RouterLink
+      v-if="showSessionBar"
+      :to="`/studio/${sessionStore.active.exam_id}`"
+      class="block border-b-4 border-carta bg-prugna hover:bg-finestra"
+    >
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
+        <span class="size-3 shrink-0 bg-menta motion-safe:animate-pulse" aria-hidden="true" />
+        <span class="min-w-0 flex-1 basis-48 truncate">
+          {{ sessionStore.phaseLabel }}
+          <template v-if="sessionStore.examName">
+            · <span class="text-oro">{{ sessionStore.examName }}</span>
+          </template>
+        </span>
+        <span class="font-titolo text-3xl text-oro tabular-nums" role="timer">{{ sessionStore.clock }}</span>
+        <span class="text-menta">Apri timer →</span>
+        <p v-if="sessionStore.error" class="error w-full">{{ sessionStore.error }}</p>
+      </div>
+    </RouterLink>
 
     <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
       <RouterView />

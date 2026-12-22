@@ -2,9 +2,9 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useSessionStore } from '../stores/session'
 import * as examsApi from '../api/exams'
 import * as storedExamsApi from '../api/storedExams'
-import * as sessionsApi from '../api/sessions'
 import * as profileApi from '../api/profile'
 import { GAME } from '../game/config'
 import { toISODate, visibleStreak } from '../game/rules'
@@ -12,6 +12,7 @@ import ExamCard from '../components/ExamCard.vue'
 import ExamMenu from '../components/ExamMenu.vue'
 
 const auth = useAuthStore()
+const sessionStore = useSessionStore()
 
 const exams = ref([])
 const loading = ref(true)
@@ -23,7 +24,6 @@ const error = ref('')
 const fieldErrors = ref({})
 const saving = ref(false)
 const catalog = ref([])
-const activeSession = ref(null)
 const profile = ref(null)
 
 const streak = computed(() => {
@@ -34,7 +34,12 @@ const streak = computed(() => {
   })
 })
 
-const activeExam = computed(() => exams.value.find((exam) => exam.id === activeSession.value?.exam_id))
+const activeExam = computed(() => exams.value.find((exam) => exam.id === sessionStore.active?.exam_id))
+
+function cardButtonLabel(exam) {
+  if (exam.id === activeExam.value?.id) return sessionStore.paused ? 'Riprendi' : 'Apri timer'
+  return activeExam.value ? 'Vedi' : 'Studia'
+}
 
 const toFace = computed(() => exams.value.filter((exam) => !exam.passed))
 const defeated = computed(() => exams.value.filter((exam) => exam.passed))
@@ -58,12 +63,9 @@ onMounted(async () => {
     (loaded) => (profile.value = loaded),
     () => {},
   )
-  sessionsApi.active().then(
-    (found) => (activeSession.value = found),
-    () => {},
-  )
   try {
     exams.value = await examsApi.list()
+    if (activeExam.value) sessionStore.setExamName(activeExam.value.name)
   } catch (e) {
     loadError.value = e.message
   } finally {
@@ -88,9 +90,11 @@ async function submit() {
 
 function onUpdated(updated) {
   exams.value = exams.value.map((exam) => (exam.id === updated.id ? updated : exam))
+  if (sessionStore.active?.exam_id === updated.id) sessionStore.setExamName(updated.name)
 }
 
 function onDeleted(id) {
+  sessionStore.clearForExam(id)
   exams.value = exams.value.filter((exam) => exam.id !== id)
 }
 </script>
@@ -104,18 +108,6 @@ function onDeleted(id) {
         {{ streak === 1 ? 'giorno' : 'giorni' }} di streak
       </RouterLink>
     </div>
-
-    <RouterLink
-      v-if="activeExam"
-      :to="`/studio/${activeExam.id}`"
-      class="card flex flex-wrap items-center gap-x-4 gap-y-2 hover:border-menta"
-    >
-      <span class="size-4 bg-menta motion-safe:animate-pulse" aria-hidden="true" />
-      <span class="min-w-0 flex-1 basis-56 break-words">
-        Stai combattendo contro <span class="text-oro">{{ activeExam.name }}</span>
-      </span>
-      <span class="text-menta">Torna al timer →</span>
-    </RouterLink>
 
     <form class="card flex flex-wrap items-end gap-4" @submit.prevent="submit">
       <div class="min-w-48 flex-1">
@@ -154,7 +146,7 @@ function onDeleted(id) {
               <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
             </template>
             <RouterLink :to="`/studio/${exam.id}`" class="btn mt-2">
-              {{ exam.id === activeExam?.id ? 'Riprendi' : 'Studia' }}
+              {{ cardButtonLabel(exam) }}
             </RouterLink>
           </ExamCard>
         </ul>
