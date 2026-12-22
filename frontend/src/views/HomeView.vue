@@ -54,15 +54,31 @@ watch(name, (value) => {
   if (match) cfu.value = match.cfu
 })
 
+function loadProfile() {
+  profileApi.get().then(
+    (loaded) => (profile.value = loaded),
+    () => {},
+  )
+}
+
+watch(
+  () => sessionStore.active,
+  (current, previous) => {
+    if (!previous || current || !auth.isLoggedIn) return
+    loadProfile()
+    examsApi.list().then(
+      (list) => (exams.value = list),
+      () => {},
+    )
+  },
+)
+
 onMounted(async () => {
   storedExamsApi.list().then(
     (list) => (catalog.value = list),
     () => {},
   )
-  profileApi.get().then(
-    (loaded) => (profile.value = loaded),
-    () => {},
-  )
+  loadProfile()
   try {
     exams.value = await examsApi.list()
     if (activeExam.value) sessionStore.setExamName(activeExam.value.name)

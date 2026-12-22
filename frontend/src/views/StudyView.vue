@@ -47,6 +47,7 @@ const otherSession = computed(() =>
   sessionStore.active && sessionStore.active.exam_id !== examId.value ? sessionStore.active : null,
 )
 const isBusy = computed(() => busy.value || sessionStore.busy)
+const shownError = computed(() => error.value || (isActiveHere.value ? sessionStore.error : ''))
 
 async function load() {
   if (!Number.isFinite(examId.value) || examId.value <= 0) return
@@ -99,10 +100,11 @@ watch(
 
 watch(
   () => sessionStore.active,
-  (current, previous) => {
-    if (previous?.exam_id === examId.value && !current && !result.value && !sessionStore.lastResult) {
-      load()
-    }
+  async (current, previous) => {
+    if (previous?.exam_id !== examId.value || current || result.value || sessionStore.lastResult) return
+    const reason = sessionStore.error
+    await load()
+    if (reason && !error.value) error.value = reason
   },
 )
 
@@ -303,6 +305,6 @@ async function undo() {
       <PassExamForm v-if="!exam.passed && !isActiveHere" :exam-id="examId" @passed="onPassed" />
     </template>
 
-    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="shownError" class="error">{{ shownError }}</p>
   </div>
 </template>
