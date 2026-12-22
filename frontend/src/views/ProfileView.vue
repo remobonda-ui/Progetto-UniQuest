@@ -160,8 +160,8 @@ async function deleteAccount() {
           <li
             v-for="badge in badges"
             :key="badge.code"
-            class="card space-y-1"
-            :class="badge.unlocked ? 'border-oro' : 'opacity-60'"
+            class="card space-y-1 transition-transform duration-150"
+            :class="badge.unlocked ? 'anim-shine border-oro hover:-translate-y-0.5' : 'opacity-60'"
           >
             <p class="font-titolo text-3xl" :class="badge.unlocked ? 'text-oro' : ''">{{ badge.name }}</p>
             <p>{{ badge.description }}</p>

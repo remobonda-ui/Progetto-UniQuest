@@ -1,10 +1,11 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import * as examsApi from '../api/exams'
 import { useSessionStore } from '../stores/session'
 import { GAME } from '../game/config'
 import { durationOptions, formatMinutes } from '../game/rules'
+import { celebrate } from '../game/celebrate'
 import ExamCard from '../components/ExamCard.vue'
 import PassExamForm from '../components/PassExamForm.vue'
 import ExamMenu from '../components/ExamMenu.vue'
@@ -23,6 +24,23 @@ const busy = ref(false)
 const error = ref('')
 const endDialog = ref(null)
 const newBadges = ref(0)
+const cardEffect = ref('')
+const floatingText = ref('')
+let effectTimer = null
+
+function triggerEffect(effect, text = '') {
+  clearTimeout(effectTimer)
+  cardEffect.value = ''
+  floatingText.value = ''
+  requestAnimationFrame(() => {
+    cardEffect.value = effect
+    floatingText.value = text
+    effectTimer = setTimeout(() => {
+      cardEffect.value = ''
+      floatingText.value = ''
+    }, 1500)
+  })
+}
 
 const isActiveHere = computed(() => sessionStore.active?.exam_id === examId.value)
 const otherSession = computed(() =>
@@ -63,9 +81,19 @@ watch(
     if (!outcome || outcome.session.exam_id !== examId.value) return
     endDialog.value?.close()
     const hpBefore = exam.value ? exam.value.monster_state.current_hp : outcome.exam.monster_state.current_hp
-    result.value = { ...outcome, lost: hpBefore - outcome.exam.monster_state.current_hp }
+    const lost = hpBefore - outcome.exam.monster_state.current_hp
+    result.value = { ...outcome, lost }
     exam.value = outcome.exam
     sessionStore.lastResult = null
+    if (outcome.session.status === 'completata') {
+      triggerEffect('hit', lost > 0 ? `-${lost} HP` : '')
+      celebrate({
+        title: outcome.newly_unlocked_badges.length > 0 ? 'Nuovo badge!' : '',
+        badges: outcome.newly_unlocked_badges,
+        kind: outcome.newly_unlocked_badges.length > 0 ? 'badge' : 'colpo',
+        showPopup: outcome.newly_unlocked_badges.length > 0,
+      })
+    }
   },
 )
 
@@ -79,6 +107,10 @@ watch(
 )
 
 onMounted(load)
+
+onUnmounted(() => {
+  clearTimeout(effectTimer)
+})
 
 async function start() {
   error.value = ''
@@ -115,6 +147,13 @@ function onPassed(updated) {
   exam.value = updated
   newBadges.value = updated.newly_unlocked_badges.length
   result.value = null
+  triggerEffect('victory', 'SCONFITTO!')
+  celebrate({
+    title: 'Mostro sconfitto!',
+    subtitle: `${updated.name} superato con ${updated.grade}${updated.honors ? ' e lode' : ''}!`,
+    badges: updated.newly_unlocked_badges,
+    kind: 'victory',
+  })
 }
 
 function onUpdated(updated) {
@@ -149,14 +188,14 @@ async function undo() {
 
     <template v-else-if="exam">
       <ul class="grid grid-cols-1">
-        <ExamCard :exam="exam">
+        <ExamCard :exam="exam" :effect="cardEffect" :floating-text="floatingText">
           <template v-if="!isActiveHere" #menu>
             <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
           </template>
         </ExamCard>
       </ul>
 
-      <div v-if="result" class="card space-y-3 text-center">
+      <div v-if="result" class="card anim-pop space-y-3 text-center">
         <template v-if="result.session.status === 'completata'">
           <h2 class="font-titolo text-4xl text-oro">Colpo a segno!</h2>
           <p>Hai studiato {{ formatMinutes(result.session.study_minutes) }}.</p>
@@ -176,7 +215,7 @@ async function undo() {
         <RouterLink to="/" class="btn inline-block">Torna ai mostri</RouterLink>
       </div>
 
-      <div v-else-if="exam.passed" class="card space-y-3 text-center">
+      <div v-else-if="exam.passed" class="card anim-pop space-y-3 text-center">
         <h2 class="font-titolo text-4xl text-oro">Mostro sconfitto!</h2>
         <p v-if="newBadges > 0">
           Hai sbloccato un nuovo badge!
@@ -187,7 +226,9 @@ async function undo() {
 
       <p v-else-if="otherSession" class="card">
         Hai già una sessione in corso su un altro esame.
-        <RouterLink :to="`/studio/${otherSession.exam_id}`" class="text-menta underline">Riprendila</RouterLink>
+        <RouterLink :to="`/studio/${otherSession.exam_id}`" class="text-menta underline">
+          {{ sessionStore.paused ? 'Riprendila' : 'Apri timer' }}
+        </RouterLink>
       </p>
 
       <form v-else-if="!isActiveHere" class="card space-y-4" @submit.prevent="start">

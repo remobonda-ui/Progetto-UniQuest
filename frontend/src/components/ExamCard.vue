@@ -5,6 +5,8 @@ import MonsterSprite from './MonsterSprite.vue'
 
 const props = defineProps({
   exam: { type: Object, required: true },
+  effect: { type: String, default: '' },
+  floatingText: { type: String, default: '' },
 })
 
 const monster = computed(() => props.exam.monster_state)
@@ -64,7 +66,16 @@ const sprite = computed(() => {
 </script>
 
 <template>
-    <li class="card relative flex flex-col items-center gap-2 text-center">
+    <li
+      class="card relative flex flex-col items-center gap-2 text-center transition-transform duration-150 hover:-translate-y-0.5"
+      :class="{ 'anim-hit': effect === 'hit', 'anim-victory': effect === 'victory' }"
+    >
+    <p
+      v-if="floatingText"
+      class="anim-float-up pointer-events-none absolute top-4 left-1/2 z-20 font-titolo text-4xl whitespace-nowrap text-oro drop-shadow-[0_2px_0_#1f1226]"
+    >
+      {{ floatingText }}
+    </p>
     <div v-if="$slots.menu" class="absolute top-1 right-1">
       <slot name="menu" />
     </div>
@@ -73,6 +84,7 @@ const sprite = computed(() => {
         :sprite="sprite"
         :palette="exam.palette"
         :alt="`Mostro di ${exam.name}`"
+        :class="{ 'anim-bob': monster.status !== 'sconfitto' }"
       />
       <div class="-mt-1 h-2 w-3/4 rounded-[50%] bg-black/40" />
     </div>
@@ -80,7 +92,7 @@ const sprite = computed(() => {
     <p>{{ exam.cfu }} CFU · {{ monster.status }}</p>
     <div class="h-6 w-full border-4 border-carta bg-notte">
       <div
-        class="h-full"
+        class="h-full transition-[width] duration-700 ease-out"
         :class="monster.status === 'vivo' ? 'bg-menta' : 'bg-corallo'"
         :style="{ width: `${hpPercent(monster)}%` }"
       />

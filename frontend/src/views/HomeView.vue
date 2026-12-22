@@ -140,7 +140,7 @@ function onDeleted(id) {
       <section class="space-y-4">
         <h2 class="font-titolo text-3xl text-oro">Mostri da affrontare</h2>
         <p v-if="toFace.length === 0">Hai sconfitto tutti i mostri: aggiungi un nuovo esame.</p>
-        <ul v-else class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <TransitionGroup v-else tag="ul" name="card-list" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <ExamCard v-for="exam in toFace" :key="exam.id" :exam="exam">
             <template #menu>
               <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
@@ -149,18 +149,18 @@ function onDeleted(id) {
               {{ cardButtonLabel(exam) }}
             </RouterLink>
           </ExamCard>
-        </ul>
+        </TransitionGroup>
       </section>
 
       <section v-if="defeated.length > 0" class="space-y-4">
         <h2 class="font-titolo text-3xl text-oro">Mostri sconfitti</h2>
-        <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <TransitionGroup tag="ul" name="card-list" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <ExamCard v-for="exam in defeated" :key="exam.id" :exam="exam">
             <template #menu>
               <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
             </template>
           </ExamCard>
-        </ul>
+        </TransitionGroup>
       </section>
     </template>
   </div>

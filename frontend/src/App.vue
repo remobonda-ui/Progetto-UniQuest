@@ -3,6 +3,8 @@ import { computed, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useSessionStore } from './stores/session'
+import { celebrate, dismissCelebration } from './game/celebrate'
+import CelebrationOverlay from './components/CelebrationOverlay.vue'
 
 const auth = useAuthStore()
 const sessionStore = useSessionStore()
@@ -20,9 +22,26 @@ watch(
       sessionStore.fetch().catch(() => {})
     } else {
       sessionStore.clear()
+      dismissCelebration()
     }
   },
   { immediate: true },
+)
+
+watch(
+  () => sessionStore.lastResult,
+  (outcome) => {
+    if (!outcome || outcome.session.status !== 'completata') return
+    if (route.path === `/studio/${outcome.session.exam_id}`) return
+    const hasBadges = outcome.newly_unlocked_badges.length > 0
+    celebrate({
+      title: hasBadges ? 'Nuovo badge!' : 'Sessione completata!',
+      subtitle: `Hai studiato ${outcome.session.study_minutes} minuti. Streak: ${outcome.current_streak} ${outcome.current_streak === 1 ? 'giorno' : 'giorni'}.`,
+      badges: outcome.newly_unlocked_badges,
+      kind: hasBadges ? 'badge' : 'colpo',
+    })
+    sessionStore.lastResult = null
+  },
 )
 
 async function esci() {
@@ -73,5 +92,7 @@ async function esci() {
     <footer class="py-4 text-center">
       <RouterLink to="/privacy" class="hover:text-menta hover:underline">Informativa privacy</RouterLink>
     </footer>
+
+    <CelebrationOverlay />
   </div>
 </template>
