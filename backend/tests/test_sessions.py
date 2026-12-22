@@ -3,6 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.models import SessionStatus, StudySession, User, UserBadge
 
@@ -23,8 +24,15 @@ def create_exam(client, name="Analisi 1", cfu=6):
     return client.post("/api/exams", json={"name": name, "cfu": cfu}).json()["id"]
 
 
-def start(client, exam_id):
-    return client.post("/api/sessions/start", json={"exam_id": exam_id})
+def start(client, exam_id, planned_study_minutes=60, planned_break_minutes=10):
+    return client.post(
+        "/api/sessions/start",
+        json={
+            "exam_id": exam_id,
+            "planned_study_minutes": planned_study_minutes,
+            "planned_break_minutes": planned_break_minutes,
+        },
+    )
 
 
 def started_minutes_ago(db, session_id, minutes):
@@ -74,8 +82,41 @@ def test_start_session(client):
 
     assert r.status_code == 201
     assert r.json()["exam_id"] == exam_id
+    assert r.json()["planned_study_minutes"] == 60
+    assert r.json()["planned_break_minutes"] == 10
     assert r.json()["status"] == "attiva"
     assert r.json()["ended_at"] is None
+
+
+@pytest.mark.parametrize(
+    "planned_study, planned_break",
+    [
+        (14, 5),
+        (61, 5),
+        (25, 4),
+        (25, 31),
+    ],
+)
+def test_start_session_invalid_planned_minutes(client, planned_study, planned_break):
+    register(client)
+    exam_id = create_exam(client)
+
+    r = start(client, exam_id, planned_study_minutes=planned_study, planned_break_minutes=planned_break)
+
+    assert r.status_code == 422
+
+
+def test_only_one_active_session_db_constraint(client, db):
+    register(client)
+    exam_id = create_exam(client)
+    user = set_user(db)
+    db.add(StudySession(user_id=user.id, exam_id=exam_id, status=SessionStatus.ACTIVE))
+    db.commit()
+
+    db.add(StudySession(user_id=user.id, exam_id=exam_id, status=SessionStatus.ACTIVE))
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()
 
 
 def test_start_session_unknown_exam(client):
@@ -181,6 +222,40 @@ def test_end_session_counts_breaks_in_elapsed_time(client, db):
     started_minutes_ago(db, session_id, 30)
 
     r = client.post("/api/sessions/end", json={"study_minutes": 20, "break_minutes": 20})
+
+    assert r.status_code == 400
+
+
+def test_end_session_exceeds_planned_study(client, db):
+    register(client)
+    exam_id = create_exam(client)
+    session_id = start(client, exam_id, planned_study_minutes=25, planned_break_minutes=5).json()["id"]
+    started_minutes_ago(db, session_id, 90)
+
+    r = client.post("/api/sessions/end", json={"study_minutes": 30, "break_minutes": 0})
+
+    assert r.status_code == 400
+    assert client.get("/api/sessions/active").status_code == 200
+
+
+def test_end_session_exceeds_planned_break(client, db):
+    register(client)
+    exam_id = create_exam(client)
+    session_id = start(client, exam_id, planned_study_minutes=25, planned_break_minutes=5).json()["id"]
+    started_minutes_ago(db, session_id, 60)
+
+    r = client.post("/api/sessions/end", json={"study_minutes": 25, "break_minutes": 10})
+
+    assert r.status_code == 400
+
+
+def test_end_session_break_before_study_finished(client, db):
+    register(client)
+    exam_id = create_exam(client)
+    session_id = start(client, exam_id, planned_study_minutes=25, planned_break_minutes=5).json()["id"]
+    started_minutes_ago(db, session_id, 25)
+
+    r = client.post("/api/sessions/end", json={"study_minutes": 15, "break_minutes": 5})
 
     assert r.status_code == 400
 

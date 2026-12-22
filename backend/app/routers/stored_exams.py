@@ -5,7 +5,7 @@ from app.database import get_db
 from app.schemas import StoredExamResponse
 from app.database import search_stored_exams
 
-router = APIRouter(prefix="/api/stored-exams", tags=["stored-exams"])
+router = APIRouter(prefix="/api/stored-exams", tags=["Stored Exams"])
 
 
 @router.get("", response_model=list[StoredExamResponse])

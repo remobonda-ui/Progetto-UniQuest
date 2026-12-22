@@ -1,10 +1,19 @@
-from sqlalchemy import CheckConstraint, ForeignKey, String, DateTime, UniqueConstraint, func
-from sqlalchemy.orm import Mapped, mapped_column , Session
+from sqlalchemy import CheckConstraint, DateTime, Enum as SAEnum, ForeignKey, Index, String, UniqueConstraint, func, text
+from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from datetime import datetime
 import enum
-from sqlalchemy import Enum as SAEnum , func, select
-from app.config import MIN_MINUTES_PER_HP, MAX_MINUTES_PER_HP, MINUTES_PER_HP
+from app.config import (
+    DEFAULT_BREAK_MINUTES,
+    DEFAULT_STUDY_MINUTES,
+    MAX_BREAK_MINUTES,
+    MAX_MINUTES_PER_HP,
+    MAX_STUDY_MINUTES,
+    MIN_BREAK_MINUTES,
+    MIN_MINUTES_PER_HP,
+    MIN_STUDY_MINUTES,
+    MINUTES_PER_HP,
+)
 
 class SessionStatus(str, enum.Enum):
     ACTIVE = "attiva"
@@ -44,7 +53,7 @@ class Exam(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     cfu: Mapped[int] = mapped_column(nullable=False)
     passed: Mapped[bool] = mapped_column(nullable=False, default=False)
@@ -64,10 +73,25 @@ class StudySession(Base):
     __table_args__ = (
         CheckConstraint("study_minutes >= 0", name="ck_study_session_study_minutes"),
         CheckConstraint("break_minutes >= 0", name="ck_study_session_break_minutes"),
+        CheckConstraint(
+            f"planned_study_minutes BETWEEN {MIN_STUDY_MINUTES} AND {MAX_STUDY_MINUTES}",
+            name="ck_study_session_planned_study_minutes",
+        ),
+        CheckConstraint(
+            f"planned_break_minutes BETWEEN {MIN_BREAK_MINUTES} AND {MAX_BREAK_MINUTES}",
+            name="ck_study_session_planned_break_minutes",
+        ),
+        Index(
+            "uq_study_sessions_active_user",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'attiva'"),
+            sqlite_where=text("status = 'attiva'"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     exam_id: Mapped[int] = mapped_column(ForeignKey("exams.id", ondelete="CASCADE"), nullable=False)
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -75,6 +99,8 @@ class StudySession(Base):
     ended_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    planned_study_minutes: Mapped[int] = mapped_column(nullable=False, default=DEFAULT_STUDY_MINUTES)
+    planned_break_minutes: Mapped[int] = mapped_column(nullable=False, default=DEFAULT_BREAK_MINUTES)
     study_minutes: Mapped[int] = mapped_column(nullable=False, default=0)
     break_minutes: Mapped[int] = mapped_column(nullable=False, default=0)
     status: Mapped[SessionStatus] = mapped_column(
@@ -90,7 +116,7 @@ class UserBadge(Base):
     __tablename__ = "user_badges"
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     code: Mapped[str] = mapped_column(String(50), nullable=False)
     earned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

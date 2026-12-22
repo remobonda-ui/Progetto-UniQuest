@@ -19,9 +19,9 @@ def calculate_max_hp(cfu: int , hp_per_cfu = HP_PER_CFU) -> int:
 def calculate_dmg_from_minutes (completed_minutes : int , minutes_per_hp : int = MINUTES_PER_HP) -> int :
     if completed_minutes < 0:
         raise ValueError("completed_minutes deve essere maggiore o uguale a 0.")
-    finalMinutesPerHp = final_minutes_per_hp(minutes_per_hp)
+    validated_minutes_per_hp = final_minutes_per_hp(minutes_per_hp)
 
-    return completed_minutes // finalMinutesPerHp
+    return completed_minutes // validated_minutes_per_hp
 
 def final_minutes_per_hp(minutes_per_hp: int) -> int:
     if minutes_per_hp < MIN_MINUTES_PER_HP or minutes_per_hp > MAX_MINUTES_PER_HP:

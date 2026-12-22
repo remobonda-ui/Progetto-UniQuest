@@ -18,6 +18,66 @@
   .card  { @apply border-4 border-carta bg-finestra p-6 ring-4 ring-finestra; }
   .label { @apply mb-1 block text-carta; }
   .input { @apply w-full border-4 border-carta bg-notte px-3 py-1.5 text-carta focus:border-menta focus:outline-none; }
-  .btn   { @apply cursor-pointer border-4 border-carta bg-corallo px-4 py-2 font-titolo text-3xl text-finestra hover:bg-carta focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-menta disabled:cursor-not-allowed disabled:bg-prugna disabled:text-carta; }
+  .btn   { @apply cursor-pointer border-4 border-carta bg-corallo px-4 py-2 font-titolo text-3xl text-finestra transition-transform duration-100 hover:-translate-y-0.5 hover:bg-carta active:translate-y-0.5 active:scale-[0.97] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-menta disabled:cursor-not-allowed disabled:bg-prugna disabled:text-carta disabled:hover:translate-y-0 disabled:active:scale-100; }
   .error { @apply border-4 border-errore px-3 py-2 text-errore; }
+}
+
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.75) translateY(10px); }
+  70% { opacity: 1; transform: scale(1.04) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes hit-shake {
+  0%, 100% { transform: translateX(0); filter: brightness(1); }
+  15% { transform: translateX(-8px) rotate(-2deg); filter: brightness(2); }
+  35% { transform: translateX(8px) rotate(2deg); filter: brightness(1.4); }
+  55% { transform: translateX(-5px) rotate(-1deg); filter: brightness(1.2); }
+  75% { transform: translateX(5px) rotate(1deg); }
+}
+
+@keyframes victory-jump {
+  0% { transform: scale(1) translateY(0); }
+  25% { transform: scale(1.06) translateY(-10px); }
+  55% { transform: scale(0.98) translateY(2px); }
+  80% { transform: scale(1.02) translateY(-4px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes monster-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes float-up {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+  20% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); }
+  80% { opacity: 1; transform: translate(-50%, -26px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -36px) scale(0.95); }
+}
+
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+  20% { opacity: 1; transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * -1)) rotate(120deg) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--dx), 70vh) rotate(var(--rot)) scale(0.7); }
+}
+
+@keyframes badge-shine {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 200, 87, 0); }
+  50% { box-shadow: 0 0 18px 2px rgba(255, 200, 87, 0.35); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-pop { animation: pop-in 0.35s cubic-bezier(0.22, 1.4, 0.36, 1) both; }
+  .anim-hit { animation: hit-shake 0.45s ease-out; }
+  .anim-victory { animation: victory-jump 0.6s cubic-bezier(0.22, 1.4, 0.36, 1); }
+  .anim-bob { animation: monster-bob 2.2s ease-in-out infinite; }
+  .anim-float-up { animation: float-up 1.4s ease-out forwards; }
+  .anim-confetti { animation: confetti-fall var(--dur) cubic-bezier(0.16, 0.6, 0.4, 1) var(--delay) forwards; }
+  .anim-shine { animation: badge-shine 2.8s ease-in-out infinite; }
+  dialog[open] { animation: pop-in 0.25s cubic-bezier(0.22, 1.4, 0.36, 1); }
+  .card-list-enter-active { animation: pop-in 0.35s cubic-bezier(0.22, 1.4, 0.36, 1); }
+  .card-list-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+  .card-list-leave-to { opacity: 0; transform: scale(0.9); }
+  .card-list-move { transition: transform 0.3s ease; }
 }

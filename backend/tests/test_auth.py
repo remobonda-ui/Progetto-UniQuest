@@ -53,6 +53,18 @@ def test_duplicate_username(client):
 
     assert r.status_code == 409
 
+def test_duplicate_username_case_insensitive(client):
+    register(client)
+    r = register(client, email="other@example.com", username="mario")
+
+    assert r.status_code == 409
+
+def test_blank_username_rejected(client):
+    r = register(client, username="   ")
+
+    assert r.status_code == 422
+    assert "username" in r.json()["errors"]
+
 def test_username_too_long(client):
     r = register(client, username="a" * 51)
 
@@ -67,6 +79,12 @@ def test_password_too_short(client):
 
 def test_password_without_special_character(client):
     r = register(client, password="password1")
+
+    assert r.status_code == 422
+    assert "carattere speciale" in r.json()["errors"]["password"]
+
+def test_password_space_is_not_special_character(client):
+    r = register(client, password="password 1")
 
     assert r.status_code == 422
     assert "carattere speciale" in r.json()["errors"]["password"]

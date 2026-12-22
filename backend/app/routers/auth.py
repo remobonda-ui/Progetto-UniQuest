@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,7 +22,7 @@ def register(data: RegisterIn, response: Response, db: Session = Depends(get_db)
     email = data.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Indirizzo e-mail già registrato")
-    if db.scalar(select(User).where(User.username == data.username)):
+    if db.scalar(select(User).where(func.lower(User.username) == data.username.lower())):
         raise HTTPException(status.HTTP_409_CONFLICT, "Username già in uso")
 
     user = User(username=data.username, email=email, password_hash=hash_password(data.password))

@@ -1,188 +1,145 @@
 <script setup>
-import { ref, computed, watch, watchEffect, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import * as examsApi from '../api/exams'
-import * as sessionsApi from '../api/sessions'
+import { useSessionStore } from '../stores/session'
 import { GAME } from '../game/config'
 import { durationOptions, formatMinutes } from '../game/rules'
-import { askNotifications, notify, playAlarm, unlockSound } from '../game/alarm'
+import { celebrate } from '../game/celebrate'
 import ExamCard from '../components/ExamCard.vue'
 import PassExamForm from '../components/PassExamForm.vue'
 import ExamMenu from '../components/ExamMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
-const examId = Number(route.params.id)
+const sessionStore = useSessionStore()
+const examId = computed(() => Number(route.params.id))
 
 const exam = ref(null)
-const session = ref(null)
-const otherSession = ref(null)
 const result = ref(null)
 const studyMinutes = ref(GAME.STUDIO.predefinito)
 const breakMinutes = ref(GAME.PAUSA.predefinito)
-const now = ref(Date.now())
 const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
+const endDialog = ref(null)
 const newBadges = ref(0)
-const planned = ref(true)
-const pausedMs = ref(0)
-const pausedAt = ref(null)
-let timer
-let alarmsAfter = 0
-const originalTitle = document.title
+const cardEffect = ref('')
+const floatingText = ref('')
+let effectTimer = null
 
-const storageKey = (id) => `uniquest-sessione-${id}`
+function triggerEffect(effect, text = '') {
+  clearTimeout(effectTimer)
+  cardEffect.value = ''
+  floatingText.value = ''
+  requestAnimationFrame(() => {
+    cardEffect.value = effect
+    floatingText.value = text
+    effectTimer = setTimeout(() => {
+      cardEffect.value = ''
+      floatingText.value = ''
+    }, 1500)
+  })
+}
 
-const paused = computed(() => pausedAt.value !== null)
+const isActiveHere = computed(() => sessionStore.active?.exam_id === examId.value)
+const otherSession = computed(() =>
+  sessionStore.active && sessionStore.active.exam_id !== examId.value ? sessionStore.active : null,
+)
+const isBusy = computed(() => busy.value || sessionStore.busy)
 
-const elapsed = computed(() => {
-  if (!session.value) return 0
-  const stoppedFor = pausedMs.value + (paused.value ? now.value - pausedAt.value : 0)
-  return Math.max(0, (now.value - Date.parse(session.value.started_at) - stoppedFor) / 1000)
-})
-
-const phase = computed(() => {
-  if (elapsed.value < studyMinutes.value * 60) return 'studio'
-  if (elapsed.value < (studyMinutes.value + breakMinutes.value) * 60) return 'pausa'
-  return 'fine'
-})
-
-const clock = computed(() => {
-  const limit = phase.value === 'studio' ? studyMinutes.value : studyMinutes.value + breakMinutes.value
-  const seconds = planned.value ? Math.max(0, Math.ceil(limit * 60 - elapsed.value)) : Math.floor(elapsed.value)
-  const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
-  const ss = String(seconds % 60).padStart(2, '0')
-  return `${mm}:${ss}`
-})
-
-const tooShort = computed(() => phase.value === 'studio' && elapsed.value < GAME.STUDIO.min * 60)
-
-const studyEnd = computed(() => studyMinutes.value * 60)
-const breakEnd = computed(() => (studyMinutes.value + breakMinutes.value) * 60)
-const minutesLeft = (end) => Math.max(1, Math.ceil((end - elapsed.value) / 60))
-
-const tabTitle = computed(() => {
-  if (!planned.value) return `Studi da ${Math.floor(elapsed.value / 60)} min`
-  if (paused.value) return 'Timer fermo'
-  if (phase.value === 'studio') return `${minutesLeft(studyEnd.value)} min di studio`
-  return `${minutesLeft(breakEnd.value)} min di pausa`
-})
-
-watchEffect(() => {
-  document.title = session.value ? `${tabTitle.value} · ${originalTitle}` : originalTitle
-})
-
-async function findActiveSession() {
-  try {
-    return await sessionsApi.active()
-  } catch (e) {
-    if (e.status === 404) return null
-    throw e
+async function load() {
+  if (!Number.isFinite(examId.value) || examId.value <= 0) return
+  loading.value = true
+  error.value = ''
+  result.value = null
+  newBadges.value = 0
+  endDialog.value?.close()
+  if (sessionStore.lastResult?.session.exam_id === examId.value) {
+    sessionStore.lastResult = null
   }
-}
-
-function resume(active) {
-  const saved = JSON.parse(localStorage.getItem(storageKey(active.id)) ?? 'null')
-  studyMinutes.value = saved?.study ?? GAME.STUDIO.max
-  breakMinutes.value = saved?.pause ?? GAME.PAUSA.max
-  pausedMs.value = saved?.pausedMs ?? 0
-  pausedAt.value = saved?.pausedAt ?? null
-  planned.value = saved !== null
-  session.value = active
-  alarmsAfter = elapsed.value
-}
-
-function saveTimer() {
-  localStorage.setItem(
-    storageKey(session.value.id),
-    JSON.stringify({
-      study: studyMinutes.value,
-      pause: breakMinutes.value,
-      pausedMs: pausedMs.value,
-      pausedAt: pausedAt.value,
-    }),
-  )
-}
-
-function togglePause() {
-  now.value = Date.now()
-  if (paused.value) {
-    pausedMs.value += now.value - pausedAt.value
-    pausedAt.value = null
-  } else {
-    pausedAt.value = now.value
-  }
-  saveTimer()
-}
-
-function syncOtherTab(event) {
-  if (!session.value || event.key !== storageKey(session.value.id) || !event.newValue) return
-  const saved = JSON.parse(event.newValue)
-  pausedMs.value = saved.pausedMs ?? 0
-  pausedAt.value = saved.pausedAt ?? null
-}
-
-onMounted(async () => {
   try {
-    const [loadedExam, active] = await Promise.all([examsApi.get(examId), findActiveSession()])
+    const [loadedExam, active] = await Promise.all([examsApi.get(examId.value), sessionStore.fetch()])
     exam.value = loadedExam
-    if (active?.exam_id === examId) resume(active)
-    else if (active) otherSession.value = active
+    if (active?.exam_id === examId.value) {
+      sessionStore.setExamName(loadedExam.name)
+    }
   } catch (e) {
     error.value = e.message
   } finally {
     loading.value = false
   }
-  timer = setInterval(() => (now.value = Date.now()), 1000)
-  window.addEventListener('storage', syncOtherTab)
+}
+
+watch(examId, () => {
+  load()
 })
 
+watch(
+  () => sessionStore.lastResult,
+  (outcome) => {
+    if (!outcome || outcome.session.exam_id !== examId.value) return
+    endDialog.value?.close()
+    const hpBefore = exam.value ? exam.value.monster_state.current_hp : outcome.exam.monster_state.current_hp
+    const lost = hpBefore - outcome.exam.monster_state.current_hp
+    result.value = { ...outcome, lost }
+    exam.value = outcome.exam
+    sessionStore.lastResult = null
+    if (outcome.session.status === 'completata') {
+      triggerEffect('hit', lost > 0 ? `-${lost} HP` : '')
+      celebrate({
+        title: outcome.newly_unlocked_badges.length > 0 ? 'Nuovo badge!' : '',
+        badges: outcome.newly_unlocked_badges,
+        kind: outcome.newly_unlocked_badges.length > 0 ? 'badge' : 'colpo',
+        showPopup: outcome.newly_unlocked_badges.length > 0,
+      })
+    }
+  },
+)
+
+watch(
+  () => sessionStore.active,
+  (current, previous) => {
+    if (previous?.exam_id === examId.value && !current && !result.value && !sessionStore.lastResult) {
+      load()
+    }
+  },
+)
+
+onMounted(load)
+
 onUnmounted(() => {
-  clearInterval(timer)
-  window.removeEventListener('storage', syncOtherTab)
-  document.title = originalTitle
+  clearTimeout(effectTimer)
 })
 
 async function start() {
-  unlockSound()
-  askNotifications()
   error.value = ''
-  busy.value = true
   try {
-    const started = await sessionsApi.start(examId)
-    now.value = Date.now()
-    pausedMs.value = 0
-    pausedAt.value = null
-    planned.value = true
-    session.value = started
-    alarmsAfter = 0
-    saveTimer()
+    await sessionStore.start(examId.value, studyMinutes.value, breakMinutes.value, exam.value?.name ?? '')
   } catch (e) {
     error.value = e.message
-  } finally {
-    busy.value = false
   }
 }
 
+function requestEnd() {
+  if (sessionStore.phase === 'fine') {
+    end()
+    return
+  }
+  endDialog.value.showModal()
+}
+
+function confirmEnd() {
+  endDialog.value.close()
+  end()
+}
+
 async function end() {
-  if (busy.value) return
+  endDialog.value?.close()
   error.value = ''
-  busy.value = true
-  const minutes = Math.floor(elapsed.value / 60)
-  const studied = Math.min(minutes, studyMinutes.value)
-  const rested = Math.min(minutes - studied, breakMinutes.value)
-  const hpBefore = exam.value.monster_state.current_hp
-  try {
-    const outcome = await sessionsApi.end(studied, rested)
-    localStorage.removeItem(storageKey(session.value.id))
-    result.value = { ...outcome, lost: hpBefore - outcome.exam.monster_state.current_hp }
-    exam.value = outcome.exam
-    session.value = null
-  } catch (e) {
-    error.value = e.message
-  } finally {
-    busy.value = false
+  const outcome = await sessionStore.end()
+  if (!outcome && sessionStore.error) {
+    error.value = sessionStore.error
   }
 }
 
@@ -190,13 +147,22 @@ function onPassed(updated) {
   exam.value = updated
   newBadges.value = updated.newly_unlocked_badges.length
   result.value = null
+  triggerEffect('victory', 'SCONFITTO!')
+  celebrate({
+    title: 'Mostro sconfitto!',
+    subtitle: `${updated.name} superato con ${updated.grade}${updated.honors ? ' e lode' : ''}!`,
+    badges: updated.newly_unlocked_badges,
+    kind: 'victory',
+  })
 }
 
 function onUpdated(updated) {
   exam.value = updated
+  if (isActiveHere.value) sessionStore.setExamName(updated.name)
 }
 
-function onDeleted() {
+function onDeleted(id) {
+  sessionStore.clearForExam(id)
   router.push('/')
 }
 
@@ -204,7 +170,7 @@ async function undo() {
   error.value = ''
   busy.value = true
   try {
-    exam.value = await examsApi.update(examId, { passed: false })
+    exam.value = await examsApi.update(examId.value, { passed: false })
     newBadges.value = 0
   } catch (e) {
     error.value = e.message
@@ -212,22 +178,6 @@ async function undo() {
     busy.value = false
   }
 }
-
-watch(phase, (value) => {
-  if (!session.value || value === 'studio') return
-  const justEnded = planned.value && (value === 'pausa' ? studyEnd.value : breakEnd.value) > alarmsAfter
-  if (value === 'pausa' && justEnded) {
-    playAlarm('pausa')
-    notify('Pausa!', `Hai studiato ${studyMinutes.value} minuti: riposati per ${breakMinutes.value}.`)
-  }
-  if (value === 'fine') {
-    if (justEnded) {
-      playAlarm('fine')
-      notify('Sessione finita!', 'Torna su UniQuest a vedere quanti HP ha perso il mostro.')
-    }
-    end()
-  }
-})
 </script>
 
 <template>
@@ -238,14 +188,14 @@ watch(phase, (value) => {
 
     <template v-else-if="exam">
       <ul class="grid grid-cols-1">
-        <ExamCard :exam="exam">
-          <template v-if="!session" #menu>
+        <ExamCard :exam="exam" :effect="cardEffect" :floating-text="floatingText">
+          <template v-if="!isActiveHere" #menu>
             <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
           </template>
         </ExamCard>
       </ul>
 
-      <div v-if="result" class="card space-y-3 text-center">
+      <div v-if="result" class="card anim-pop space-y-3 text-center">
         <template v-if="result.session.status === 'completata'">
           <h2 class="font-titolo text-4xl text-oro">Colpo a segno!</h2>
           <p>Hai studiato {{ formatMinutes(result.session.study_minutes) }}.</p>
@@ -265,21 +215,23 @@ watch(phase, (value) => {
         <RouterLink to="/" class="btn inline-block">Torna ai mostri</RouterLink>
       </div>
 
-      <div v-else-if="exam.passed" class="card space-y-3 text-center">
+      <div v-else-if="exam.passed" class="card anim-pop space-y-3 text-center">
         <h2 class="font-titolo text-4xl text-oro">Mostro sconfitto!</h2>
         <p v-if="newBadges > 0">
           Hai sbloccato un nuovo badge!
           <RouterLink to="/profilo" class="text-menta underline">Guardalo nel profilo</RouterLink>
         </p>
-        <button class="cursor-pointer text-menta underline" :disabled="busy" @click="undo">Ho sbagliato, annulla</button>
+        <button class="cursor-pointer text-menta underline" :disabled="isBusy" @click="undo">Ho sbagliato, annulla</button>
       </div>
 
       <p v-else-if="otherSession" class="card">
         Hai già una sessione in corso su un altro esame.
-        <a :href="`/studio/${otherSession.exam_id}`" class="text-menta underline">Riprendila</a>
+        <RouterLink :to="`/studio/${otherSession.exam_id}`" class="text-menta underline">
+          {{ sessionStore.paused ? 'Riprendila' : 'Apri timer' }}
+        </RouterLink>
       </p>
 
-      <form v-else-if="!session" class="card space-y-4" @submit.prevent="start">
+      <form v-else-if="!isActiveHere" class="card space-y-4" @submit.prevent="start">
         <div class="flex gap-4">
           <div class="flex-1">
             <label class="label" for="studio">Studio</label>
@@ -294,36 +246,61 @@ watch(phase, (value) => {
             </select>
           </div>
         </div>
-        <button class="btn w-full" :disabled="busy">Inizia a studiare</button>
+        <button class="btn w-full" :disabled="isBusy">Inizia a studiare</button>
       </form>
 
       <div v-else class="card space-y-4 text-center">
         <p class="font-titolo text-4xl text-oro">
-          {{ !planned ? 'In corso da' : paused ? 'Timer fermo' : phase === 'pausa' ? 'Pausa' : 'Studio' }}
+          {{ sessionStore.phaseLabel }}
         </p>
-        <p class="font-titolo text-8xl tabular-nums" :class="{ 'opacity-60': paused }" role="timer">{{ clock }}</p>
+        <p class="font-titolo text-8xl tabular-nums" :class="{ 'opacity-60': sessionStore.paused }" role="timer">
+          {{ sessionStore.clock }}
+        </p>
         <div class="flex flex-wrap justify-center gap-4">
           <button
-            v-if="planned"
+            v-if="sessionStore.planned"
             class="btn flex items-center justify-center"
-            :disabled="busy"
-            :aria-label="paused ? 'Riprendi' : 'Metti in pausa'"
-            :title="paused ? 'Riprendi' : 'Metti in pausa'"
-            @click="togglePause"
+            :disabled="isBusy"
+            :aria-label="sessionStore.paused ? 'Riprendi' : 'Metti in pausa'"
+            :title="sessionStore.paused ? 'Riprendi' : 'Metti in pausa'"
+            @click="sessionStore.togglePause"
           >
             <svg viewBox="0 0 7 7" class="size-7" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
-              <path v-if="paused" d="M2 0h1v7H2zM3 1h1v5H3zM4 2h1v3H4zM5 3h1v1H5z" />
+              <path v-if="sessionStore.paused" d="M2 0h1v7H2zM3 1h1v5H3zM4 2h1v3H4zM5 3h1v1H5z" />
               <path v-else d="M1 0h2v7H1zM4 0h2v7H4z" />
             </svg>
           </button>
-          <button class="btn" :disabled="busy" @click="end">Termina sessione</button>
+          <button class="btn" :disabled="isBusy" @click="requestEnd">Termina sessione</button>
         </div>
-        <p v-if="paused">Il tempo in cui il timer è fermo non conta come studio.</p>
-        <p v-if="tooShort">Prima di {{ GAME.STUDIO.min }} minuti la sessione non conta.</p>
-        <p v-if="!planned">Hai avviato questa sessione da un altro browser: terminala quando hai finito.</p>
+        <p v-if="sessionStore.paused">Il tempo in cui il timer è fermo non conta come studio.</p>
+        <p v-if="sessionStore.tooShort">Prima di {{ GAME.STUDIO.min }} minuti la sessione non conta.</p>
+        <p v-if="!sessionStore.planned">Hai avviato questa sessione da un altro browser: terminala quando hai finito.</p>
       </div>
 
-      <PassExamForm v-if="!exam.passed && !session" :exam-id="examId" @passed="onPassed" />
+      <dialog
+        ref="endDialog"
+        class="card m-auto w-[calc(100%-2rem)] max-w-md space-y-4 text-carta backdrop:bg-notte/80"
+      >
+        <h2 class="font-titolo text-3xl text-oro">Terminare la sessione?</h2>
+        <p v-if="sessionStore.tooShort">
+          Non hai ancora raggiunto {{ GAME.STUDIO.min }} minuti di studio: la sessione verrà interrotta e non conterà.
+        </p>
+        <p v-else-if="sessionStore.phase === 'studio'">
+          Il tempo di studio non è ancora finito. Vuoi davvero terminare la sessione ora?
+        </p>
+        <p v-else-if="sessionStore.phase === 'pausa'">
+          Il tempo di pausa non è ancora finito. Vuoi davvero terminare la sessione ora?
+        </p>
+        <p v-else>
+          Vuoi davvero terminare la sessione ora?
+        </p>
+        <div class="flex flex-wrap items-center gap-6">
+          <button type="button" class="btn" :disabled="isBusy" @click="confirmEnd">Sì, termina</button>
+          <button type="button" class="cursor-pointer underline" :disabled="isBusy" @click="endDialog.close()">Annulla</button>
+        </div>
+      </dialog>
+
+      <PassExamForm v-if="!exam.passed && !isActiveHere" :exam-id="examId" @passed="onPassed" />
     </template>
 
     <p v-if="error" class="error">{{ error }}</p>

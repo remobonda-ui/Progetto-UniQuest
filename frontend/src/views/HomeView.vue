@@ -2,14 +2,17 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useSessionStore } from '../stores/session'
 import * as examsApi from '../api/exams'
 import * as storedExamsApi from '../api/storedExams'
-import * as sessionsApi from '../api/sessions'
+import * as profileApi from '../api/profile'
 import { GAME } from '../game/config'
+import { toISODate, visibleStreak } from '../game/rules'
 import ExamCard from '../components/ExamCard.vue'
 import ExamMenu from '../components/ExamMenu.vue'
 
 const auth = useAuthStore()
+const sessionStore = useSessionStore()
 
 const exams = ref([])
 const loading = ref(true)
@@ -21,9 +24,25 @@ const error = ref('')
 const fieldErrors = ref({})
 const saving = ref(false)
 const catalog = ref([])
-const activeSession = ref(null)
+const profile = ref(null)
 
-const activeExam = computed(() => exams.value.find((exam) => exam.id === activeSession.value?.exam_id))
+const streak = computed(() => {
+  if (!profile.value) return null
+  return visibleStreak({
+    current_streak: profile.value.current_streak,
+    last_study_date: profile.value.last_study_at ? toISODate(new Date(profile.value.last_study_at)) : null,
+  })
+})
+
+const activeExam = computed(() => exams.value.find((exam) => exam.id === sessionStore.active?.exam_id))
+
+function cardButtonLabel(exam) {
+  if (exam.id === activeExam.value?.id) return sessionStore.paused ? 'Riprendi' : 'Apri timer'
+  return activeExam.value ? 'Vedi' : 'Studia'
+}
+
+const toFace = computed(() => exams.value.filter((exam) => !exam.passed))
+const defeated = computed(() => exams.value.filter((exam) => exam.passed))
 
 const suggestions = computed(() => {
   const taken = new Set(exams.value.map((exam) => exam.name.toLowerCase()))
@@ -40,12 +59,13 @@ onMounted(async () => {
     (list) => (catalog.value = list),
     () => {},
   )
-  sessionsApi.active().then(
-    (found) => (activeSession.value = found),
+  profileApi.get().then(
+    (loaded) => (profile.value = loaded),
     () => {},
   )
   try {
     exams.value = await examsApi.list()
+    if (activeExam.value) sessionStore.setExamName(activeExam.value.name)
   } catch (e) {
     loadError.value = e.message
   } finally {
@@ -70,28 +90,24 @@ async function submit() {
 
 function onUpdated(updated) {
   exams.value = exams.value.map((exam) => (exam.id === updated.id ? updated : exam))
+  if (sessionStore.active?.exam_id === updated.id) sessionStore.setExamName(updated.name)
 }
 
 function onDeleted(id) {
+  sessionStore.clearForExam(id)
   exams.value = exams.value.filter((exam) => exam.id !== id)
 }
 </script>
 
 <template>
   <div class="space-y-8">
-    <h1 class="font-titolo text-4xl text-oro">Ciao, {{ auth.user?.username }}!</h1>
-
-    <RouterLink
-      v-if="activeExam"
-      :to="`/studio/${activeExam.id}`"
-      class="card flex flex-wrap items-center gap-x-4 gap-y-2 hover:border-menta"
-    >
-      <span class="size-4 bg-menta motion-safe:animate-pulse" aria-hidden="true" />
-      <span class="min-w-0 flex-1 basis-56 break-words">
-        Stai combattendo contro <span class="text-oro">{{ activeExam.name }}</span>
-      </span>
-      <span class="text-menta">Torna al timer →</span>
-    </RouterLink>
+    <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+      <h1 class="min-w-0 font-titolo text-4xl break-words text-oro">Ciao, {{ auth.user?.username }}!</h1>
+      <RouterLink v-if="streak !== null" to="/profilo" class="hover:text-menta hover:underline">
+        <span class="font-titolo text-4xl text-oro">{{ streak }}</span>
+        {{ streak === 1 ? 'giorno' : 'giorni' }} di streak
+      </RouterLink>
+    </div>
 
     <form class="card flex flex-wrap items-end gap-4" @submit.prevent="submit">
       <div class="min-w-48 flex-1">
@@ -120,15 +136,32 @@ function onDeleted(id) {
     <p v-if="loading">Caricamento…</p>
     <p v-else-if="loadError" class="error">{{ loadError }}</p>
     <p v-else-if="exams.length === 0">Nessun mostro: aggiungi il tuo primo esame.</p>
-    <ul v-else class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      <ExamCard v-for="exam in exams" :key="exam.id" :exam="exam">
-        <template #menu>
-          <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
-        </template>
-        <RouterLink v-if="!exam.passed" :to="`/studio/${exam.id}`" class="btn mt-2">
-          {{ exam.id === activeExam?.id ? 'Riprendi' : 'Studia' }}
-        </RouterLink>
-      </ExamCard>
-    </ul>
+    <template v-else>
+      <section class="space-y-4">
+        <h2 class="font-titolo text-3xl text-oro">Mostri da affrontare</h2>
+        <p v-if="toFace.length === 0">Hai sconfitto tutti i mostri: aggiungi un nuovo esame.</p>
+        <TransitionGroup v-else tag="ul" name="card-list" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ExamCard v-for="exam in toFace" :key="exam.id" :exam="exam">
+            <template #menu>
+              <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
+            </template>
+            <RouterLink :to="`/studio/${exam.id}`" class="btn mt-2">
+              {{ cardButtonLabel(exam) }}
+            </RouterLink>
+          </ExamCard>
+        </TransitionGroup>
+      </section>
+
+      <section v-if="defeated.length > 0" class="space-y-4">
+        <h2 class="font-titolo text-3xl text-oro">Mostri sconfitti</h2>
+        <TransitionGroup tag="ul" name="card-list" class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ExamCard v-for="exam in defeated" :key="exam.id" :exam="exam">
+            <template #menu>
+              <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
+            </template>
+          </ExamCard>
+        </TransitionGroup>
+      </section>
+    </template>
   </div>
 </template>

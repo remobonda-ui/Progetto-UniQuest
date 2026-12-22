@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { recolor } from '../game/palette'
 
-const urls = import.meta.glob('../assets/monsters/*.png', {
+const urls = import.meta.glob('../assets/monsters/**/*.png', {
   eager: true,
   query: '?url',
   import: 'default',
