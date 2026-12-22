@@ -12,7 +12,7 @@ import ExamMenu from '../components/ExamMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
-const examId = Number(route.params.id)
+const examId = computed(() => Number(route.params.id))
 
 const exam = ref(null)
 const session = ref(null)
@@ -67,7 +67,8 @@ const tabTitle = computed(() => {
   if (!planned.value) return `Studi da ${Math.floor(elapsed.value / 60)} min`
   if (paused.value) return 'Timer fermo'
   if (phase.value === 'studio') return `${minutesLeft(studyEnd.value)} min di studio`
-  return `${minutesLeft(breakEnd.value)} min di pausa`
+  if (phase.value === 'pausa') return `${minutesLeft(breakEnd.value)} min di pausa`
+  return 'Sessione finita'
 })
 
 watchEffect(() => {
@@ -115,24 +116,43 @@ function togglePause() {
   saveTimer()
 }
 
-function syncOtherTab(event) {
-  if (!session.value || event.key !== storageKey(session.value.id) || !event.newValue) return
-  const saved = JSON.parse(event.newValue)
-  pausedMs.value = saved.pausedMs ?? 0
-  pausedAt.value = saved.pausedAt ?? null
-}
-
-onMounted(async () => {
+async function load() {
+  loading.value = true
+  error.value = ''
+  session.value = null
+  otherSession.value = null
+  result.value = null
+  newBadges.value = 0
+  endDialog.value?.close()
   try {
-    const [loadedExam, active] = await Promise.all([examsApi.get(examId), findActiveSession()])
+    const [loadedExam, active] = await Promise.all([examsApi.get(examId.value), findActiveSession()])
     exam.value = loadedExam
-    if (active?.exam_id === examId) resume(active)
+    if (active?.exam_id === examId.value) resume(active)
     else if (active) otherSession.value = active
   } catch (e) {
     error.value = e.message
   } finally {
     loading.value = false
   }
+}
+
+function syncOtherTab(event) {
+  if (!session.value || event.key !== storageKey(session.value.id)) return
+  if (!event.newValue) {
+    load()
+    return
+  }
+  const saved = JSON.parse(event.newValue)
+  pausedMs.value = saved.pausedMs ?? 0
+  pausedAt.value = saved.pausedAt ?? null
+}
+
+watch(examId, () => {
+  load()
+})
+
+onMounted(async () => {
+  await load()
   timer = setInterval(() => (now.value = Date.now()), 1000)
   window.addEventListener('storage', syncOtherTab)
 })
@@ -149,7 +169,7 @@ async function start() {
   error.value = ''
   busy.value = true
   try {
-    const started = await sessionsApi.start(examId, studyMinutes.value, breakMinutes.value)
+    const started = await sessionsApi.start(examId.value, studyMinutes.value, breakMinutes.value)
     now.value = Date.now()
     pausedMs.value = 0
     pausedAt.value = null
@@ -217,7 +237,7 @@ async function undo() {
   error.value = ''
   busy.value = true
   try {
-    exam.value = await examsApi.update(examId, { passed: false })
+    exam.value = await examsApi.update(examId.value, { passed: false })
     newBadges.value = 0
   } catch (e) {
     error.value = e.message
@@ -289,7 +309,7 @@ watch(phase, (value) => {
 
       <p v-else-if="otherSession" class="card">
         Hai già una sessione in corso su un altro esame.
-        <a :href="`/studio/${otherSession.exam_id}`" class="text-menta underline">Riprendila</a>
+        <RouterLink :to="`/studio/${otherSession.exam_id}`" class="text-menta underline">Riprendila</RouterLink>
       </p>
 
       <form v-else-if="!session" class="card space-y-4" @submit.prevent="start">
@@ -347,8 +367,11 @@ watch(phase, (value) => {
         <p v-else-if="phase === 'studio'">
           Il tempo di studio non è ancora finito. Vuoi davvero terminare la sessione ora?
         </p>
-        <p v-else>
+        <p v-else-if="phase === 'pausa'">
           Il tempo di pausa non è ancora finito. Vuoi davvero terminare la sessione ora?
+        </p>
+        <p v-else>
+          Vuoi davvero terminare la sessione ora?
         </p>
         <div class="flex flex-wrap items-center gap-6">
           <button type="button" class="btn" :disabled="busy" @click="confirmEnd">Sì, termina</button>

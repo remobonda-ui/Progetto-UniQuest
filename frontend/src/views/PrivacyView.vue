@@ -5,7 +5,7 @@
     <section class="space-y-2">
       <h2 class="font-titolo text-3xl text-oro">Chi tratta i tuoi dati</h2>
       <p>
-        UniQuest è un progetto universitario realizzato Antelmi Giulio, Bondanese Remo e Lacorte Yonis. Il gruppo è titolare del trattamento
+        UniQuest è un progetto universitario realizzato da Antelmi Giulio, Bondanese Remo e Lacorte Yonis. Il gruppo è titolare del trattamento
         e uno dei suoi membri svolge il ruolo di responsabile privacy.
       </p>
     </section>
@@ -44,8 +44,7 @@
     <section class="space-y-2">
       <h2 class="font-titolo text-3xl text-oro">Per quanto tempo</h2>
       <p>
-        Conserviamo i dati finché hai un account. Se chiedi di eliminarlo, cancelliamo tutti i tuoi dati
-        entro 30 giorni dalla richiesta.
+        Conserviamo i dati finché hai un account. Se elimini il tuo account dalle impostazioni, cancelliamo subito tutti i tuoi dati.
       </p>
     </section>
 

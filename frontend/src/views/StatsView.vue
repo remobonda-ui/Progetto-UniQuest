@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import * as statsApi from '../api/stats'
 import * as sessionsApi from '../api/sessions'
 import { GAME } from '../game/config'
-import { formatMinutes, toISODate } from '../game/rules'
+import { addDays, formatMinutes, toISODate } from '../game/rules'
 
 const DAYS = 7
 const HISTORY_STEP = 10
@@ -43,29 +43,31 @@ const dayNumber = (iso) => toDate(iso).getDate()
 
 function formatWhen(iso) {
   const date = new Date(iso)
-  const day = date.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })
-  const time = date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+  const day = date.toLocaleDateString('it-IT', { timeZone: 'Europe/Rome', weekday: 'short', day: 'numeric', month: 'short' })
+  const time = date.toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' })
   return `${day}, ${time}`
 }
 
 const percent = (value, max) => `${(value / max) * 100}%`
 
+const sessionTimestamp = (session) => session.ended_at ?? session.started_at
+
 const completed = computed(() =>
   sessions.value
     .filter((session) => session.status === 'completata')
-    .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at)),
+    .sort((a, b) => Date.parse(sessionTimestamp(b)) - Date.parse(sessionTimestamp(a))),
 )
 const examNames = computed(() => new Map(stats.value.per_exam.map((exam) => [exam.exam_id, exam.name])))
 
 const days = computed(() => {
   const minutes = {}
   for (const session of completed.value) {
-    const day = toISODate(new Date(session.started_at))
+    const day = toISODate(new Date(sessionTimestamp(session)))
     minutes[day] = (minutes[day] ?? 0) + session.study_minutes
   }
-  const today = new Date()
+  const today = toISODate()
   return Array.from({ length: DAYS }, (_, index) => {
-    const date = toISODate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (DAYS - 1 - index)))
+    const date = addDays(today, -(DAYS - 1 - index))
     return { date, minutes: minutes[date] ?? 0 }
   })
 })
@@ -217,7 +219,7 @@ function tooltipPlace(index) {
               :key="session.id"
               class="grid grid-cols-[1fr_auto] gap-x-4 py-2 sm:grid-cols-[16rem_1fr_8rem]"
             >
-              <span class="col-span-2 sm:col-span-1">{{ formatWhen(session.started_at) }}</span>
+              <span class="col-span-2 sm:col-span-1">{{ formatWhen(sessionTimestamp(session)) }}</span>
               <span class="truncate text-oro" :title="examNames.get(session.exam_id)">{{ examNames.get(session.exam_id) }}</span>
               <span class="text-right">{{ formatMinutes(session.study_minutes) }}</span>
             </li>

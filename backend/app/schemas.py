@@ -16,12 +16,20 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str
 
+    @field_validator("username")
+    @classmethod
+    def check_username(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("Campo obbligatorio")
+        return stripped
+
     @field_validator("password")
     @classmethod
     def check_password(cls, v: str) -> str:
         if len(v) < 8:
             raise ValueError("La password deve avere almeno 8 caratteri")
-        if v.isalnum():
+        if all(ch.isalnum() or ch.isspace() for ch in v):
             raise ValueError("La password deve contenere almeno un carattere speciale")
         return v
 
@@ -148,7 +156,6 @@ class GradeAverageResponse(BaseModel):
     passed_exams_count: int = 0
     earned_cfu: int = 0
     honors_count: int = 0
-from pydantic import BaseModel, ConfigDict
 
 
 class ExamStudyMinutes(BaseModel):

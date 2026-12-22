@@ -31,8 +31,18 @@ const streak = computed(() =>
   }),
 )
 
+const minutesPerHpOptions = computed(() => {
+  const options = durationOptions(GAME.MINUTI_PER_HP)
+  const current = profile.value?.minutes_per_hp
+  if (current && !options.includes(current)) {
+    options.push(current)
+    options.sort((a, b) => a - b)
+  }
+  return options
+})
+
 const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+  new Date(iso).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome', day: 'numeric', month: 'long', year: 'numeric' })
 
 const formatAverage = (value) =>
   value === null ? '—' : value.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -78,6 +88,10 @@ async function deleteAccount() {
   deleting.value = true
   try {
     await auth.deleteAccount()
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i)
+      if (key?.startsWith('uniquest-sessione-')) localStorage.removeItem(key)
+    }
     deleteDialog.value.close()
     router.push('/login')
   } catch (e) {
@@ -163,7 +177,7 @@ async function deleteAccount() {
           <div class="w-40">
             <label class="label" for="minuti">Minuti per 1 HP</label>
             <select id="minuti" v-model="minutesPerHp" class="input">
-              <option v-for="m in durationOptions(GAME.MINUTI_PER_HP)" :key="m" :value="m">{{ m }} min</option>
+              <option v-for="m in minutesPerHpOptions" :key="m" :value="m">{{ m }} min</option>
             </select>
           </div>
           <p>

@@ -11,14 +11,31 @@ from app.game_rules import evaluate_streak_badges, evaluate_study_time_badges, u
 from app.models import Exam, StudySession, User, SessionStatus, UserBadge
 from app.routers.exams import to_exam_response
 from app.schemas import StudySessionStart, StudySessionResponse, StudySessionEnd, StudySessionLogResult
-from app.security import (
-    get_current_user
-
-)
+from app.security import get_current_user
 
 router = APIRouter(prefix="/api/sessions", tags=["Sessions"])
 
 ROME = ZoneInfo("Europe/Rome")
+
+def _session_minutes_error(
+    study_minutes: int,
+    break_minutes: int,
+    planned_study_minutes: int,
+    planned_break_minutes: int,
+    started_at: datetime,
+    now: datetime,
+) -> str | None:
+    if study_minutes > planned_study_minutes:
+        return "I minuti di studio non possono superare il tempo impostato."
+    if break_minutes > planned_break_minutes:
+        return "I minuti di pausa non possono superare il tempo impostato."
+    if break_minutes > 0 and study_minutes < planned_study_minutes:
+        return "Non è possibile registrare una pausa prima di completare il tempo di studio impostato."
+    elapsed_minutes = (now - started_at).total_seconds() / 60
+    if study_minutes + break_minutes > elapsed_minutes + SESSION_MINUTES_TOLERANCE:
+        return "I minuti di studio e pausa non sono coerenti con il tempo trascorso."
+    return None
+
 
 def are_session_minutes_valid(
     study_minutes: int,
@@ -28,12 +45,17 @@ def are_session_minutes_valid(
     started_at: datetime,
     now: datetime,
 ) -> bool:
-    if study_minutes > planned_study_minutes or break_minutes > planned_break_minutes:
-        return False
-    if break_minutes > 0 and study_minutes < planned_study_minutes:
-        return False
-    elapsed_minutes = (now - started_at).total_seconds() / 60
-    return study_minutes + break_minutes <= elapsed_minutes + SESSION_MINUTES_TOLERANCE
+    return (
+        _session_minutes_error(
+            study_minutes,
+            break_minutes,
+            planned_study_minutes,
+            planned_break_minutes,
+            started_at,
+            now,
+        )
+        is None
+    )
 
 @router.get("/active", response_model=StudySessionResponse)
 def get_active_session(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -161,7 +183,7 @@ def end_session(
 
     now = datetime.now(timezone.utc)
 
-    is_valid = are_session_minutes_valid(
+    validation_error = _session_minutes_error(
         session_data.study_minutes,
         session_data.break_minutes,
         active_session.planned_study_minutes,
@@ -169,10 +191,10 @@ def end_session(
         active_session.started_at,
         now,
     )
-    if not is_valid:
+    if validation_error:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="I minuti di studio e pausa non sono coerenti con il tempo trascorso."
+            detail=validation_error,
         )
 
     active_session.study_minutes = session_data.study_minutes

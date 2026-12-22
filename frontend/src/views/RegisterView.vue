@@ -16,7 +16,7 @@ const loading = ref(false)
 
 const passwordOk = computed(() => ({
   lunghezza: password.value.length >= 8,
-  speciale: /[^\p{L}\p{N}]/u.test(password.value),
+  speciale: /[^\p{L}\p{N}\s]/u.test(password.value),
 }))
 const canSubmit = computed(() =>
   username.value.trim() && passwordOk.value.lunghezza && passwordOk.value.speciale && privacy.value,

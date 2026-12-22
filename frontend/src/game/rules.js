@@ -8,16 +8,25 @@ export function durationOptions({ min, max, passo }) {
   return options
 }
 
+const ROME_DATE = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Europe/Rome',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
 export function toISODate(date = new Date()) {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
+  const parts = ROME_DATE.formatToParts(date)
+  const y = parts.find((part) => part.type === 'year').value
+  const m = parts.find((part) => part.type === 'month').value
+  const d = parts.find((part) => part.type === 'day').value
   return `${y}-${m}-${d}`
 }
 
-function addDays(isoDate, days) {
+export function addDays(isoDate, days) {
   const [y, m, d] = isoDate.split('-').map(Number)
-  return toISODate(new Date(y, m - 1, d + days))
+  const date = new Date(Date.UTC(y, m - 1, d + days))
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
 }
 
 export function visibleStreak({ current_streak, last_study_date }, today = toISODate()) {

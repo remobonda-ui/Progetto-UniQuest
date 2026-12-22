@@ -136,6 +136,7 @@ def update_exam(exam_id: int, exam_data: ExamUpdate, user: User = Depends(get_cu
         select(func.coalesce(func.sum(StudySession.study_minutes), 0))
         .where(StudySession.exam_id == exam.id, StudySession.status == SessionStatus.COMPLETED)
     )
+
     if studied_minutes is None:
         studied_minutes = 0
 

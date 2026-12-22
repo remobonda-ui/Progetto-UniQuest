@@ -7,8 +7,7 @@ from fastapi.responses import JSONResponse
 from app import models
 from app.database import Base, engine, SessionLocal, seed_stored_exams
 from app.config import CORS_ORIGINS
-from app.routers import auth , exams , profile , stored_exams, sessions , stats
-from contextlib import asynccontextmanager
+from app.routers import auth, exams, profile, stored_exams, sessions, stats
 
 
 

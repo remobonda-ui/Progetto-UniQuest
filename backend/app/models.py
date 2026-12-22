@@ -1,9 +1,8 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, DateTime, UniqueConstraint, func, text
-from sqlalchemy.orm import Mapped, mapped_column , Session
+from sqlalchemy import CheckConstraint, DateTime, Enum as SAEnum, ForeignKey, Index, String, UniqueConstraint, func, text
+from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from datetime import datetime
 import enum
-from sqlalchemy import Enum as SAEnum , func, select
 from app.config import (
     DEFAULT_BREAK_MINUTES,
     DEFAULT_STUDY_MINUTES,
