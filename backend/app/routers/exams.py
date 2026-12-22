@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Exam, SessionStatus, StudySession, User, UserBadge
-from app.schemas import ExamCreate, ExamResponse, ExamUpdate, ExamUpdateResponse, GradeAverageResponse, MonsterStateSchema
+from app.schemas import ExamCreate, ExamId, ExamResponse, ExamUpdate, ExamUpdateResponse, GradeAverageResponse, MonsterStateSchema
 from app.security import (
     get_current_user
 )
@@ -69,7 +69,7 @@ def get_averages(
 
 
 @router.get("/{exam_id}", response_model=ExamResponse)
-def get_exam(exam_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_exam(exam_id: ExamId, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.user_id == user.id))
     if not exam:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Esame non trovato")
@@ -84,7 +84,7 @@ def get_exam(exam_id: int, user: User = Depends(get_current_user), db: Session =
     return to_exam_response(exam, studied_minutes, user.minutes_per_hp)
 
 @router.delete("/{exam_id}", status_code=204)
-def delete_exam(exam_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_exam(exam_id: ExamId, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.user_id == user.id))
     if not exam:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Esame non trovato")
@@ -95,7 +95,7 @@ def delete_exam(exam_id: int, user: User = Depends(get_current_user), db: Sessio
 
 
 @router.patch("/{exam_id}", response_model=ExamUpdateResponse)
-def update_exam(exam_id: int, exam_data: ExamUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def update_exam(exam_id: ExamId, exam_data: ExamUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.user_id == user.id))
     if not exam:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Esame non trovato")

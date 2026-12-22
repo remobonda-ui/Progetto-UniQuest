@@ -73,6 +73,48 @@ def test_create_exam_missing_name(client):
     assert "name" in r.json()["errors"]
 
 
+def test_create_exam_blank_name(client):
+    register(client)
+
+    r = create_exam(client, name="   ")
+
+    assert r.status_code == 422
+    assert r.json()["errors"]["name"] == "Campo obbligatorio"
+
+
+def test_exam_name_is_stripped(client):
+    register(client)
+
+    r = create_exam(client, name="  Analisi 1  ")
+
+    assert r.status_code == 201
+    assert r.json()["name"] == "Analisi 1"
+
+
+def test_update_exam_blank_name(client):
+    register(client)
+    exam_id = create_exam(client).json()["id"]
+
+    r = client.patch(f"/api/exams/{exam_id}", json={"name": "   "})
+
+    assert r.status_code == 422
+    assert client.get(f"/api/exams/{exam_id}").json()["name"] == "Analisi 1"
+
+
+@pytest.mark.parametrize("method", ["get", "patch", "delete"])
+@pytest.mark.parametrize("exam_id", [2**31, -(2**31) - 1, 99999999999999999999])
+def test_exam_id_out_of_range(client, method, exam_id):
+    register(client)
+
+    assert client.request(method, f"/api/exams/{exam_id}", json={}).status_code == 422
+
+
+def test_largest_exam_id_is_not_found(client):
+    register(client)
+
+    assert client.get(f"/api/exams/{2**31 - 1}").status_code == 404
+
+
 def test_list_exams_empty(client):
     register(client)
 

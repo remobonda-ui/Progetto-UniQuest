@@ -125,6 +125,19 @@ def test_start_session_unknown_exam(client):
     assert start(client, 999).status_code == 404
 
 
+def test_session_exam_id_out_of_range(client):
+    register(client)
+
+    r = client.post(
+        "/api/sessions/start",
+        json={"exam_id": 2**31, "planned_study_minutes": 25, "planned_break_minutes": 5},
+    )
+
+    assert r.status_code == 422
+    assert "exam_id" in r.json()["errors"]
+    assert client.get(f"/api/sessions/{2**31}").status_code == 422
+
+
 def test_start_session_on_other_users_exam(client):
     register(client)
     exam_id = create_exam(client)

@@ -10,7 +10,7 @@ from app.database import get_db
 from app.game_rules import evaluate_streak_badges, evaluate_study_time_badges, update_streak
 from app.models import Exam, StudySession, User, SessionStatus, UserBadge
 from app.routers.exams import to_exam_response
-from app.schemas import StudySessionStart, StudySessionResponse, StudySessionEnd, StudySessionLogResult
+from app.schemas import ExamId, StudySessionStart, StudySessionResponse, StudySessionEnd, StudySessionLogResult
 from app.security import get_current_user
 
 router = APIRouter(prefix="/api/sessions", tags=["Sessions"])
@@ -75,7 +75,7 @@ def get_active_session(user: User = Depends(get_current_user), db: Session = Dep
     return active_session
 
 @router.get("/{exam_id}", response_model=list[StudySessionResponse])
-def get_sessions_by_exam(exam_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_sessions_by_exam(exam_id: ExamId, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     exam = db.execute(
         select(Exam).where(Exam.id == exam_id, Exam.user_id == user.id)
     ).scalar_one_or_none()
