@@ -1,7 +1,14 @@
 from pydantic import BaseModel, ConfigDict , EmailStr, Field, field_validator
 from datetime import datetime
 from typing import Literal
-from app.config import MAX_MINUTES_PER_HP, MIN_MINUTES_PER_HP
+from app.config import (
+    MAX_BREAK_MINUTES,
+    MAX_MINUTES_PER_HP,
+    MAX_STUDY_MINUTES,
+    MIN_BREAK_MINUTES,
+    MIN_MINUTES_PER_HP,
+    MIN_STUDY_MINUTES,
+)
 from app.models import SessionStatus
 
 class RegisterIn(BaseModel):
@@ -74,6 +81,8 @@ class ExamUpdateResponse(ExamResponse):
 
 class StudySessionStart(BaseModel):
     exam_id: int = Field(..., gt=0)
+    planned_study_minutes: int = Field(..., ge=MIN_STUDY_MINUTES, le=MAX_STUDY_MINUTES)
+    planned_break_minutes: int = Field(..., ge=MIN_BREAK_MINUTES, le=MAX_BREAK_MINUTES)
 
 class StudySessionEnd(BaseModel):
     study_minutes: int = Field(..., ge=0, le=1440)
@@ -87,6 +96,8 @@ class StudySessionResponse(BaseModel):
     exam_id: int
     started_at: datetime
     ended_at: datetime | None = None
+    planned_study_minutes: int
+    planned_break_minutes: int
     study_minutes: int
     break_minutes: int
     status: SessionStatus

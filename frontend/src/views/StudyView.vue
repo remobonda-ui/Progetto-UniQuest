@@ -24,6 +24,7 @@ const now = ref(Date.now())
 const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
+const endDialog = ref(null)
 const newBadges = ref(0)
 const planned = ref(true)
 const pausedMs = ref(0)
@@ -84,8 +85,8 @@ async function findActiveSession() {
 
 function resume(active) {
   const saved = JSON.parse(localStorage.getItem(storageKey(active.id)) ?? 'null')
-  studyMinutes.value = saved?.study ?? GAME.STUDIO.max
-  breakMinutes.value = saved?.pause ?? GAME.PAUSA.max
+  studyMinutes.value = active.planned_study_minutes
+  breakMinutes.value = active.planned_break_minutes
   pausedMs.value = saved?.pausedMs ?? 0
   pausedAt.value = saved?.pausedAt ?? null
   planned.value = saved !== null
@@ -97,8 +98,6 @@ function saveTimer() {
   localStorage.setItem(
     storageKey(session.value.id),
     JSON.stringify({
-      study: studyMinutes.value,
-      pause: breakMinutes.value,
       pausedMs: pausedMs.value,
       pausedAt: pausedAt.value,
     }),
@@ -150,7 +149,7 @@ async function start() {
   error.value = ''
   busy.value = true
   try {
-    const started = await sessionsApi.start(examId)
+    const started = await sessionsApi.start(examId, studyMinutes.value, breakMinutes.value)
     now.value = Date.now()
     pausedMs.value = 0
     pausedAt.value = null
@@ -165,8 +164,22 @@ async function start() {
   }
 }
 
+function requestEnd() {
+  if (phase.value === 'fine') {
+    end()
+    return
+  }
+  endDialog.value.showModal()
+}
+
+function confirmEnd() {
+  endDialog.value.close()
+  end()
+}
+
 async function end() {
   if (busy.value) return
+  endDialog.value?.close()
   error.value = ''
   busy.value = true
   const minutes = Math.floor(elapsed.value / 60)
@@ -220,7 +233,7 @@ watch(phase, (value) => {
     playAlarm('pausa')
     notify('Pausa!', `Hai studiato ${studyMinutes.value} minuti: riposati per ${breakMinutes.value}.`)
   }
-  if (value === 'fine') {
+  if (value === 'fine' && planned.value) {
     if (justEnded) {
       playAlarm('fine')
       notify('Sessione finita!', 'Torna su UniQuest a vedere quanti HP ha perso il mostro.')
@@ -316,12 +329,32 @@ watch(phase, (value) => {
               <path v-else d="M1 0h2v7H1zM4 0h2v7H4z" />
             </svg>
           </button>
-          <button class="btn" :disabled="busy" @click="end">Termina sessione</button>
+          <button class="btn" :disabled="busy" @click="requestEnd">Termina sessione</button>
         </div>
         <p v-if="paused">Il tempo in cui il timer è fermo non conta come studio.</p>
         <p v-if="tooShort">Prima di {{ GAME.STUDIO.min }} minuti la sessione non conta.</p>
         <p v-if="!planned">Hai avviato questa sessione da un altro browser: terminala quando hai finito.</p>
       </div>
+
+      <dialog
+        ref="endDialog"
+        class="card m-auto w-[calc(100%-2rem)] max-w-md space-y-4 text-carta backdrop:bg-notte/80"
+      >
+        <h2 class="font-titolo text-3xl text-oro">Terminare la sessione?</h2>
+        <p v-if="tooShort">
+          Non hai ancora raggiunto {{ GAME.STUDIO.min }} minuti di studio: la sessione verrà interrotta e non conterà.
+        </p>
+        <p v-else-if="phase === 'studio'">
+          Il tempo di studio non è ancora finito. Vuoi davvero terminare la sessione ora?
+        </p>
+        <p v-else>
+          Il tempo di pausa non è ancora finito. Vuoi davvero terminare la sessione ora?
+        </p>
+        <div class="flex flex-wrap items-center gap-6">
+          <button type="button" class="btn" :disabled="busy" @click="confirmEnd">Sì, termina</button>
+          <button type="button" class="cursor-pointer underline" :disabled="busy" @click="endDialog.close()">Annulla</button>
+        </div>
+      </dialog>
 
       <PassExamForm v-if="!exam.passed && !session" :exam-id="examId" @passed="onPassed" />
     </template>

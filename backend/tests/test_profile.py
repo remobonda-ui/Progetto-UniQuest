@@ -31,7 +31,10 @@ def add_study_minutes(db, exam_id, minutes):
     db.commit()
 
 
-@pytest.mark.parametrize("method, url", [("get", "/api/profile"), ("patch", "/api/profile/settings")])
+@pytest.mark.parametrize(
+    "method, url",
+    [("get", "/api/profile"), ("patch", "/api/profile/settings"), ("delete", "/api/profile")],
+)
 def test_profile_requires_login(client, method, url):
     assert client.request(method, url, json={"minutes_per_hp": 30}).status_code == 401
 
@@ -188,3 +191,34 @@ def test_badges_shows_only_own(client, db):
     badges = client.get("/api/profile/badges").json()
 
     assert all(badge["unlocked"] is False for badge in badges)
+
+
+def test_delete_account_removes_user_and_data(client, db):
+    register(client)
+    exam_id = create_exam(client)
+    add_study_minutes(db, exam_id, 60)
+    give_badge(db, "Mario", "streak_corta")
+    user_id = db.query(User).filter_by(username="Mario").one().id
+
+    r = client.delete("/api/profile")
+
+    assert r.status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
+    db.expire_all()
+    assert db.get(User, user_id) is None
+    assert db.query(Exam).filter_by(user_id=user_id).all() == []
+    assert db.query(StudySession).filter_by(user_id=user_id).all() == []
+    assert db.query(UserBadge).filter_by(user_id=user_id).all() == []
+
+
+def test_delete_account_does_not_affect_other_users(client, db):
+    register(client)
+    create_exam(client)
+    switch_to_other_user(client)
+    create_exam(client, name="Fisica")
+
+    r = client.delete("/api/profile")
+
+    assert r.status_code == 204
+    assert db.query(User).filter_by(username="Mario").one_or_none() is not None
+    assert len(db.query(Exam).all()) == 1

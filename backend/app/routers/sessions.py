@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -22,9 +23,15 @@ ROME = ZoneInfo("Europe/Rome")
 def are_session_minutes_valid(
     study_minutes: int,
     break_minutes: int,
+    planned_study_minutes: int,
+    planned_break_minutes: int,
     started_at: datetime,
     now: datetime,
 ) -> bool:
+    if study_minutes > planned_study_minutes or break_minutes > planned_break_minutes:
+        return False
+    if break_minutes > 0 and study_minutes < planned_study_minutes:
+        return False
     elapsed_minutes = (now - started_at).total_seconds() / 60
     return study_minutes + break_minutes <= elapsed_minutes + SESSION_MINUTES_TOLERANCE
 
@@ -33,7 +40,7 @@ def get_active_session(user: User = Depends(get_current_user), db: Session = Dep
     active_session = db.execute(
         select(StudySession).where(
             StudySession.user_id == user.id,
-            StudySession.ended_at.is_(None)
+            StudySession.status == SessionStatus.ACTIVE
         )
     ).scalar_one_or_none()
 
@@ -101,7 +108,7 @@ def create_session(
     active_session = db.execute(
         select(StudySession).where(
             StudySession.user_id == user.id,
-            StudySession.ended_at.is_(None)
+            StudySession.status == SessionStatus.ACTIVE
         )
     ).scalar_one_or_none()
 
@@ -110,26 +117,28 @@ def create_session(
             status_code=status.HTTP_409_CONFLICT,
             detail="L'utente ha già una sessione attiva."
         )
-    
+
     new_session = StudySession(
         exam_id=session_data.exam_id,
         user_id=user.id,
+        planned_study_minutes=session_data.planned_study_minutes,
+        planned_break_minutes=session_data.planned_break_minutes,
         study_minutes=0,
         break_minutes=0,
         status=SessionStatus.ACTIVE
     )
     db.add(new_session)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="L'utente ha già una sessione attiva."
+        )
     db.refresh(new_session)
 
-    return StudySessionResponse(
-        id=new_session.id,
-        exam_id=new_session.exam_id,
-        started_at=new_session.started_at,
-        study_minutes=new_session.study_minutes,
-        break_minutes=new_session.break_minutes,
-        status=new_session.status
-    )
+    return StudySessionResponse.model_validate(new_session)
 
 @router.post("/end", response_model=StudySessionLogResult)
 def end_session(
@@ -140,8 +149,8 @@ def end_session(
     active_session = db.execute(
         select(StudySession).where(
             StudySession.user_id == user.id,
-            StudySession.ended_at.is_(None)
-        )
+            StudySession.status == SessionStatus.ACTIVE
+        ).with_for_update()
     ).scalar_one_or_none()
 
     if not active_session:
@@ -152,7 +161,14 @@ def end_session(
 
     now = datetime.now(timezone.utc)
 
-    is_valid = are_session_minutes_valid(session_data.study_minutes, session_data.break_minutes, active_session.started_at, now)
+    is_valid = are_session_minutes_valid(
+        session_data.study_minutes,
+        session_data.break_minutes,
+        active_session.planned_study_minutes,
+        active_session.planned_break_minutes,
+        active_session.started_at,
+        now,
+    )
     if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

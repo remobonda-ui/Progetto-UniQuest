@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import * as authApi from '../api/auth'
+import * as profileApi from '../api/profile'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -29,5 +30,10 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, checked, isLoggedIn, fetchMe, login, register, logout }
+  async function deleteAccount() {
+    await profileApi.remove()
+    user.value = null
+  }
+
+  return { user, checked, isLoggedIn, fetchMe, login, register, logout, deleteAccount }
 })

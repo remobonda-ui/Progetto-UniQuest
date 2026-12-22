@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -7,6 +7,7 @@ from app.database import get_db
 from app.models import Exam, User, UserBadge
 from app.schemas import BadgeResponse, UserProfileResponse, UserSettingsUpdate
 from app.security import (
+    clear_auth_cookie,
     get_current_user
 )
 
@@ -99,3 +100,14 @@ def get_user_badges(
         )
         for code, info in BADGES.items()
     ]
+
+
+@router.delete("", status_code=204)
+def delete_account(
+    response: Response,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    db.delete(user)
+    db.commit()
+    clear_auth_cookie(response)
