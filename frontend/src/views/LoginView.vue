@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import SunsetBackground from '../components/SunsetBackground.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -28,6 +29,7 @@ async function submit() {
 </script>
 
 <template>
+  <SunsetBackground />
   <div class="card mx-auto max-w-md">
     <h1 class="mb-6 font-titolo text-4xl text-oro">Accedi</h1>
     <form class="space-y-4" @submit.prevent="submit">

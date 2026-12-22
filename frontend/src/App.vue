@@ -51,7 +51,7 @@ async function esci() {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-notte font-testo text-2xl/7 text-carta">
+  <div class="isolate flex min-h-screen flex-col bg-notte font-testo text-2xl/7 text-carta">
     <header v-if="auth.isLoggedIn" class="border-b-4 border-carta bg-finestra">
       <nav class="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
         <RouterLink to="/" class="font-titolo text-4xl text-oro">UniQuest</RouterLink>
