@@ -297,6 +297,9 @@ function onDeleted(id) {
             <template #menu>
               <ExamMenu :exam="exam" @updated="onUpdated" @deleted="onDeleted" />
             </template>
+            <RouterLink :to="`/studio/${exam.id}`" class="mt-auto text-center text-menta underline">
+              Voto sbagliato?
+            </RouterLink>
           </ExamCard>
           <li
             v-if="toFace.length > 0"

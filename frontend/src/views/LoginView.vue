@@ -32,6 +32,7 @@ async function submit() {
   <SunsetBackground />
   <div class="card mx-auto max-w-md">
     <h1 class="mb-6 font-titolo text-4xl text-oro">Accedi</h1>
+    <p v-if="auth.expired" class="mb-4">Non sei più collegato: accedi di nuovo.</p>
     <form class="space-y-4" @submit.prevent="submit">
       <div>
         <label class="label" for="email">Email</label>

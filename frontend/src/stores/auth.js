@@ -6,6 +6,7 @@ import * as profileApi from '../api/profile'
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
   const checked = ref(false)
+  const expired = ref(false)
   const isLoggedIn = computed(() => user.value !== null)
 
   async function fetchMe() {
@@ -19,10 +20,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(email, password) {
     user.value = await authApi.login(email, password)
+    expired.value = false
   }
 
   async function register(username, email, password) {
     user.value = await authApi.register(username, email, password)
+    expired.value = false
   }
 
   async function logout() {
@@ -30,10 +33,15 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
+  function expire() {
+    user.value = null
+    expired.value = true
+  }
+
   async function deleteAccount() {
     await profileApi.remove()
     user.value = null
   }
 
-  return { user, checked, isLoggedIn, fetchMe, login, register, logout, deleteAccount }
+  return { user, checked, expired, isLoggedIn, fetchMe, login, register, logout, expire, deleteAccount }
 })

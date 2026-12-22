@@ -71,7 +71,7 @@ async function submit() {
       <label class="flex items-start gap-3">
         <input v-model="privacy" type="checkbox" class="mt-0.5 size-6 shrink-0 cursor-pointer appearance-none border-4 border-carta bg-notte checked:bg-menta focus-visible:outline-4 focus-visible:outline-menta" />
         <span>Ho letto e accetto
-          <RouterLink to="/privacy" class="text-menta underline">l'informativa sulla privacy</RouterLink>
+          <RouterLink to="/privacy" target="_blank" class="text-menta underline">l'informativa sulla privacy</RouterLink>
         </span>
       </label>
       <p v-if="error" class="error">{{ error }}</p>

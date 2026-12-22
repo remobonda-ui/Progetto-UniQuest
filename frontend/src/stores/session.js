@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed, watch, watchEffect } from 'vue'
 import * as examsApi from '../api/exams'
 import * as sessionsApi from '../api/sessions'
+import { serverNow } from '../api/client'
 import { GAME } from '../game/config'
 import { askNotifications, notify, playAlarm, unlockSound } from '../game/alarm'
 
@@ -16,7 +17,7 @@ export const useSessionStore = defineStore('session', () => {
   const planned = ref(true)
   const pausedMs = ref(0)
   const pausedAt = ref(null)
-  const now = ref(Date.now())
+  const now = ref(serverNow())
   const busy = ref(false)
   const error = ref('')
   const lastResult = ref(null)
@@ -76,7 +77,7 @@ export const useSessionStore = defineStore('session', () => {
   })
 
   function startTicker() {
-    if (!timer) timer = setInterval(() => (now.value = Date.now()), 1000)
+    if (!timer) timer = setInterval(() => (now.value = serverNow()), 1000)
     if (!listening) {
       window.addEventListener('storage', syncOtherTab)
       listening = true
@@ -132,7 +133,7 @@ export const useSessionStore = defineStore('session', () => {
   }
 
   function resume(found, name = '') {
-    now.value = Date.now()
+    now.value = serverNow()
     const saved = JSON.parse(localStorage.getItem(storageKey(found.id)) ?? 'null')
     studyMinutes.value = found.planned_study_minutes
     breakMinutes.value = found.planned_break_minutes
@@ -187,7 +188,7 @@ export const useSessionStore = defineStore('session', () => {
     busy.value = true
     try {
       const started = await sessionsApi.start(examId, plannedStudyMinutes, plannedBreakMinutes)
-      now.value = Date.now()
+      now.value = serverNow()
       studyMinutes.value = started.planned_study_minutes
       breakMinutes.value = started.planned_break_minutes
       pausedMs.value = 0
@@ -209,7 +210,7 @@ export const useSessionStore = defineStore('session', () => {
 
   function togglePause() {
     if (!active.value || !planned.value) return
-    now.value = Date.now()
+    now.value = serverNow()
     if (paused.value) {
       pausedMs.value += now.value - pausedAt.value
       pausedAt.value = null

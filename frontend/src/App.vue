@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useSessionStore } from './stores/session'
+import { onUnauthorized } from './api/client'
 import { celebrate, dismissCelebration } from './game/celebrate'
 import CelebrationOverlay from './components/CelebrationOverlay.vue'
 
@@ -43,6 +44,12 @@ watch(
     sessionStore.lastResult = null
   },
 )
+
+onUnauthorized(() => {
+  if (!auth.isLoggedIn) return
+  auth.expire()
+  router.push('/login')
+})
 
 async function esci() {
   await auth.logout()
@@ -90,7 +97,13 @@ async function esci() {
     </main>
 
     <footer class="py-4 text-center">
-      <RouterLink to="/privacy" class="hover:text-menta hover:underline">Informativa privacy</RouterLink>
+      <RouterLink
+        to="/privacy"
+        class="bg-notte px-3 py-1 hover:text-menta hover:underline"
+        :target="route.path === '/registrati' ? '_blank' : null"
+      >
+        Informativa privacy
+      </RouterLink>
     </footer>
 
     <CelebrationOverlay />
