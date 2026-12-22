@@ -234,7 +234,15 @@ export const useSessionStore = defineStore('session', () => {
       clear()
       return outcome
     } catch (e) {
-      error.value = e.message
+      if (e.status === 404) {
+        localStorage.removeItem(storageKey(endedId))
+        if (active.value?.id === endedId) {
+          clear()
+          error.value = "Questa sessione è già stata chiusa da un'altra scheda o da un altro dispositivo."
+        }
+      } else {
+        error.value = e.message
+      }
       return null
     } finally {
       busy.value = false
