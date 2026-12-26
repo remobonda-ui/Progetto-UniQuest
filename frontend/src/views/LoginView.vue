@@ -30,6 +30,7 @@ async function submit() {
 
 <template>
   <SunsetBackground />
+  <img src="/titolo.svg" alt="UniQuest" class="mx-auto mb-6 w-69 sm:w-92" />
   <div class="card mx-auto max-w-md">
     <h1 class="mb-6 font-titolo text-4xl text-oro">Accedi</h1>
     <p v-if="auth.expired" class="mb-4">Non sei più collegato: accedi di nuovo.</p>

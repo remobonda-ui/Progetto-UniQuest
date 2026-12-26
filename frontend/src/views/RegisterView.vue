@@ -42,6 +42,7 @@ async function submit() {
 
 <template>
   <SunsetBackground />
+  <img src="/titolo.svg" alt="UniQuest" class="mx-auto mb-6 w-69 sm:w-92" />
   <div class="card mx-auto max-w-md">
     <h1 class="mb-6 font-titolo text-4xl text-oro">Crea un account</h1>
     <form class="space-y-4" @submit.prevent="submit">
