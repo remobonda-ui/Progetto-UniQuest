@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict , EmailStr, Field, field_validator
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from app.config import (
     MAX_BREAK_MINUTES,
     MAX_MINUTES_PER_HP,
@@ -11,6 +11,18 @@ from app.config import (
 )
 from app.models import SessionStatus
 
+MAX_DB_INTEGER = 2**31 - 1
+
+ExamId = Annotated[int, Field(ge=1, le=MAX_DB_INTEGER)]
+
+
+def clean_name(v: str) -> str:
+    stripped = v.strip()
+    if not stripped:
+        raise ValueError("Campo obbligatorio")
+    return stripped
+
+
 class RegisterIn(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     email: EmailStr
@@ -19,10 +31,7 @@ class RegisterIn(BaseModel):
     @field_validator("username")
     @classmethod
     def check_username(cls, v: str) -> str:
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("Campo obbligatorio")
-        return stripped
+        return clean_name(v)
 
     @field_validator("password")
     @classmethod
@@ -61,7 +70,10 @@ class ExamBase(BaseModel):
 
 
 class ExamCreate(ExamBase):
-    pass
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, v: str) -> str:
+        return clean_name(v)
 
 
 class ExamUpdate(BaseModel):
@@ -70,6 +82,11 @@ class ExamUpdate(BaseModel):
     passed: bool | None = None
     grade: int | None = Field(default=None, ge=18, le=30)
     honors: bool | None = None
+
+    @field_validator("name")
+    @classmethod
+    def check_name(cls, v: str | None) -> str | None:
+        return None if v is None else clean_name(v)
 
 
 class ExamResponse(ExamBase):
@@ -88,7 +105,7 @@ class ExamUpdateResponse(ExamResponse):
 
 
 class StudySessionStart(BaseModel):
-    exam_id: int = Field(..., gt=0)
+    exam_id: ExamId
     planned_study_minutes: int = Field(..., ge=MIN_STUDY_MINUTES, le=MAX_STUDY_MINUTES)
     planned_break_minutes: int = Field(..., ge=MIN_BREAK_MINUTES, le=MAX_BREAK_MINUTES)
 

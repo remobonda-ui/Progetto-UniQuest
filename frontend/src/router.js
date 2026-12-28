@@ -13,7 +13,7 @@ const routes = [
   { path: '/login', component: LoginView, meta: { guest: true } },
   { path: '/registrati', component: RegisterView, meta: { guest: true } },
   { path: '/privacy', component: PrivacyView },
-  { path: '/studio/:id', component: StudyView, meta: { auth: true } },
+  { path: '/studio/:id([1-9]\\d*)', component: StudyView, meta: { auth: true } },
   { path: '/profilo', component: ProfileView, meta: { auth: true } },
   { path: '/statistiche', component: StatsView, meta: { auth: true } },
   { path: '/:pathMatch(.*)*', redirect: '/' },

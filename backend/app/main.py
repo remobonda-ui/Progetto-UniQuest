@@ -57,6 +57,8 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
 
         if err["type"] in MESSAGES:
             msg = MESSAGES[err["type"]].format(**err.get("ctx", {}))
+        elif field == "email":
+            msg = "Indirizzo email non valido"
         else:
             msg = err["msg"].removeprefix("Value error, ")
 
