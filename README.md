@@ -76,9 +76,17 @@ Tutti i comandi vanno eseguiti dalla cartella principale del progetto (`Uniquest
 | Avviare il progetto | `docker compose up -d` |
 | Fermare il progetto | `docker compose down` |
 | Eseguire i test del backend | `docker compose exec backend pytest -v` |
+| Creare la build del frontend | `docker compose exec frontend npm run build` |
 | Hai aggiunto una libreria (`requirements.txt` o `package.json`) | `docker compose up -d --build -V` |
 | Cancellare il database e ripartire da zero | `docker compose down -v` e poi `docker compose up -d` |
 
 > **Attenzione:** `docker compose down -v` cancella **tutti i dati** del database. Usalo solo quando serve davvero e in development.
 
 **Non serve riavviare quando modifichi il codice:** backend e frontend si aggiornano da soli quando salvi un file.
+
+---
+
+## Documentazione
+
+- [docs/documentazione.md](docs/documentazione.md): documentazione completa del progetto (architettura, regole di gioco, database, API, sicurezza, frontend, configurazione e test).
+- [docs/guida-backend.md](docs/guida-backend.md): guida introduttiva al backend per chi lavora sul progetto.
