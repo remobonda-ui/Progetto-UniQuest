@@ -95,6 +95,12 @@ def test_invalid_email(client):
     assert r.status_code == 422
     assert "email" in r.json()["errors"]
 
+def test_invalid_email_message_is_in_italian(client):
+    r = register(client, email="a@b")
+
+    assert r.status_code == 422
+    assert r.json()["errors"]["email"] == "Indirizzo email non valido"
+
 def test_missing_field(client):
     r = client.post("/api/auth/register", json={"email": "mario@example.com"})
 

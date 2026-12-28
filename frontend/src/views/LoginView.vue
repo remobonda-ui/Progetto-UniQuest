@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import SunsetBackground from '../components/SunsetBackground.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -28,8 +29,11 @@ async function submit() {
 </script>
 
 <template>
+  <SunsetBackground />
+  <img src="/titolo.svg" alt="UniQuest" class="mx-auto mb-6 w-69 sm:w-92" />
   <div class="card mx-auto max-w-md">
     <h1 class="mb-6 font-titolo text-4xl text-oro">Accedi</h1>
+    <p v-if="auth.expired" class="mb-4">Non sei più collegato: accedi di nuovo.</p>
     <form class="space-y-4" @submit.prevent="submit">
       <div>
         <label class="label" for="email">Email</label>

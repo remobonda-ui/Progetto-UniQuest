@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useSessionStore } from './stores/session'
+import { onUnauthorized } from './api/client'
 import { celebrate, dismissCelebration } from './game/celebrate'
 import CelebrationOverlay from './components/CelebrationOverlay.vue'
 
@@ -44,6 +45,12 @@ watch(
   },
 )
 
+onUnauthorized(() => {
+  if (!auth.isLoggedIn) return
+  auth.expire()
+  router.push('/login')
+})
+
 async function esci() {
   await auth.logout()
   router.push('/login')
@@ -51,10 +58,13 @@ async function esci() {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-notte font-testo text-2xl/7 text-carta">
+  <div class="isolate flex min-h-screen flex-col bg-notte font-testo text-2xl/7 text-carta">
     <header v-if="auth.isLoggedIn" class="border-b-4 border-carta bg-finestra">
       <nav class="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-        <RouterLink to="/" class="font-titolo text-4xl text-oro">UniQuest</RouterLink>
+        <RouterLink to="/" class="flex shrink-0 items-center gap-3 font-titolo text-4xl text-oro">
+          <img src="/logo-spada.svg" alt="" class="size-8" />
+          UniQuest
+        </RouterLink>
         <RouterLink to="/statistiche" class="ml-auto flex items-center gap-2 hover:text-menta hover:underline">
           <svg viewBox="0 0 8 8" class="size-5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
             <path d="M0 5h2v3H0zM3 2h2v6H3zM6 0h2v8H6z" />
@@ -90,7 +100,13 @@ async function esci() {
     </main>
 
     <footer class="py-4 text-center">
-      <RouterLink to="/privacy" class="hover:text-menta hover:underline">Informativa privacy</RouterLink>
+      <RouterLink
+        to="/privacy"
+        class="bg-notte px-3 py-1 hover:text-menta hover:underline"
+        :target="route.path === '/registrati' ? '_blank' : null"
+      >
+        Informativa privacy
+      </RouterLink>
     </footer>
 
     <CelebrationOverlay />
