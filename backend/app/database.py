@@ -1,17 +1,33 @@
+import asyncio
+
+from fastapi import Depends
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 
 from app.config import DATABASE_URL
 
-engine = create_engine(DATABASE_URL)
+POOL_SIZE = 20
+MAX_OVERFLOW = 30
+
+engine = create_engine(
+    DATABASE_URL,
+    pool_size=POOL_SIZE,
+    max_overflow=MAX_OVERFLOW,
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
+
+db_slots = asyncio.Semaphore(POOL_SIZE + MAX_OVERFLOW)
 
 
 class Base(DeclarativeBase):
     pass
 
+async def db_slot():
+    async with db_slots:
+        yield
 
-def get_db():
+
+def get_db(_: None = Depends(db_slot)):
     db = SessionLocal()
     try:
         yield db
