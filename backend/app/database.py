@@ -6,8 +6,8 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker, Session
 
 from app.config import DATABASE_URL
 
-POOL_SIZE = 5
-MAX_OVERFLOW = 10
+POOL_SIZE = 20
+MAX_OVERFLOW = 30
 
 engine = create_engine(
     DATABASE_URL,
@@ -16,15 +16,12 @@ engine = create_engine(
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
-# Al massimo una richiesta per connessione: le altre aspettano senza occupare thread.
 db_slots = asyncio.Semaphore(POOL_SIZE + MAX_OVERFLOW)
 
 
 class Base(DeclarativeBase):
     pass
 
-
-# Deve restare async: se occupasse un thread, il blocco si ripresenterebbe.
 async def db_slot():
     async with db_slots:
         yield
